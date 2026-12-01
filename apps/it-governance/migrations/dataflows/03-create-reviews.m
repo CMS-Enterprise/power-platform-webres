@@ -11,7 +11,7 @@ shared StagingRaw = let
     )
 in
     #"Remove Columns";
-shared Reviews = let
+shared ReviewPreparation = let
     Source = CommonDataService.Database(DataverseEnvironmentUrl),
     HasPopulatedValue = (v as any) as logical =>
         let
@@ -69,10 +69,15 @@ shared Reviews = let
         CurrentBatchRequests,
         {"easi_external_id"},
         "RequestMatch",
-        JoinKind.Inner
+        JoinKind.LeftOuter
     ),
-    MatchedReviews = Table.RemoveColumns(WithRequestMatch, {"NormalizedRequestId", "RequestMatch"}),
-    #"Removed Staging Batch ID" = Table.RemoveColumns(MatchedReviews, {"cr69a_batchid"}),
+    WithRequestMatchCount = Table.AddColumn(
+        WithRequestMatch,
+        "RequestMatchCount",
+        each Table.RowCount([RequestMatch]),
+        Int64.Type
+    ),
+    #"Removed Staging Batch ID" = Table.RemoveColumns(WithRequestMatchCount, {"cr69a_batchid"}),
     Prev = Table.AddColumn(#"Removed Staging Batch ID", "cr3ee_batchid", each BatchId, type text),
     // Normalize date fields
     NormalizeDate = (v as any) as nullable date =>
@@ -353,6 +358,8 @@ shared Reviews = let
                     "UnmappedIssues",
                     (r) =>
                         let
+                            requestId = Record.FieldOrDefault(r, "NormalizedRequestId", null),
+                            requestMatchCount = Record.FieldOrDefault(r, "RequestMatchCount", 0),
                             issues = List.Transform(
                                 ChoiceSpecs,
                                 (s) =>
@@ -373,7 +380,21 @@ shared Reviews = let
                                     "cr69a_decided_at=" & Text.From(decidedAt)
                                 else
                                     null,
-                            filtered = List.RemoveNulls(List.Combine({issues, {decisionDateIssue}}))
+                            parentIssues = {
+                                if requestId = null then
+                                    "cr69a_id is blank"
+                                else
+                                    null,
+                                if requestId <> null and requestMatchCount = 0 then
+                                    "No current-batch Request matched cr69a_id=" & requestId
+                                else
+                                    null,
+                                if requestId <> null and requestMatchCount > 1 then
+                                    "Multiple current-batch Requests matched cr69a_id=" & requestId
+                                else
+                                    null
+                            },
+                            filtered = List.RemoveNulls(List.Combine({issues, {decisionDateIssue}, parentIssues}))
                         in
                             if List.IsEmpty(filtered) then
                                 null
@@ -391,6 +412,37 @@ shared Reviews = let
     )
 in
     #"Remove Columns";
+shared ReviewQA = let
+    Issues = Table.SelectRows(ReviewPreparation, each [UnmappedIssues] <> null),
+    OutputColumns = List.Intersect(
+        {
+            {
+                "cr69a_id",
+                "NormalizedRequestId",
+                "RequestMatchCount",
+                "cr3ee_batchid",
+                "UnmappedIssues"
+            },
+            Table.ColumnNames(Issues)
+        }
+    ),
+    Output = Table.SelectColumns(Issues, OutputColumns, MissingField.Error)
+in
+    Output;
+shared Reviews = let
+    ValidatedPreparation =
+        if Table.RowCount(ReviewQA) > 0 then
+            error "One or more Review rows is invalid or could not be matched to exactly one current-batch Request. Review ReviewQA before loading Reviews."
+        else
+            ReviewPreparation,
+    HelperColumns = {
+        "NormalizedRequestId",
+        "RequestMatchCount",
+        "UnmappedIssues"
+    },
+    Output = Table.RemoveColumns(ValidatedPreparation, HelperColumns, MissingField.Ignore)
+in
+    Output;
 shared DataverseEnvironmentUrl = let
   DataverseEnvironmentUrl = "itgovernancedev.crm9.dynamics.com" meta [IsParameterQuery = true, IsParameterQueryRequired = false, Type = type text]
 in

@@ -55,7 +55,7 @@ for (const { file, name } of migrationFlows) {
 
   const guardRoots = contract.guardRoots ?? 1;
   const checks = [
-    ["Migrating status filter", /easi_migrationrunstatus\]\s*=\s*216640002/g, guardRoots],
+    ["Migrating status filter", /(?:easi_migrationrunstatus\]|\bstatusNumber)\s*=\s*216640002/g, guardRoots],
     ["Migrating row count", /MigratingCount\s*=\s*Table\.RowCount\(MigratingOnly\)/g, guardRoots],
     ["zero-Migrating failure", /if\s+MigratingCount\s*=\s*0\s+then/g, guardRoots],
     ["multiple-Migrating failure", /else\s+if\s+MigratingCount\s*>\s*1\s+then/g, guardRoots],

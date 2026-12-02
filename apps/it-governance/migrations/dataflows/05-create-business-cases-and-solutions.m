@@ -359,10 +359,16 @@ shared BusinessCaseSolutionPreparation =
             each NormalizeId([Request ID]),
             type nullable text
         ),
+        WithNormalizedBatchId = Table.AddColumn(
+            WithNormalizedRequestId,
+            "NormalizedBatchId",
+            each NormalizeId([Batch ID]),
+            type nullable text
+        ),
         BusinessCaseCounts = Table.Buffer(
             Table.Group(
                 Table.SelectRows(
-                    WithNormalizedRequestId,
+                    WithNormalizedBatchId,
                     each [NormalizedBusinessCaseId] <> null
                 ),
                 {"NormalizedBusinessCaseId"},
@@ -370,7 +376,7 @@ shared BusinessCaseSolutionPreparation =
             )
         ),
         WithBusinessCaseCount = Table.NestedJoin(
-            WithNormalizedRequestId,
+            WithNormalizedBatchId,
             {"NormalizedBusinessCaseId"},
             BusinessCaseCounts,
             {"NormalizedBusinessCaseId"},
@@ -387,15 +393,22 @@ shared BusinessCaseSolutionPreparation =
         ExistingRequestsRaw = Dataverse{[Schema = "dbo", Item = "new_systemintake"]}[Data],
         ExistingRequests = Table.Buffer(
             Table.TransformColumns(
-                Table.SelectColumns(ExistingRequestsRaw, {"easi_external_id"}, MissingField.Error),
-                {{"easi_external_id", each NormalizeId(_), type nullable text}}
+                Table.SelectColumns(
+                    ExistingRequestsRaw,
+                    {"easi_external_id", "cr69a_batchid"},
+                    MissingField.Error
+                ),
+                {
+                    {"easi_external_id", each NormalizeId(_), type nullable text},
+                    {"cr69a_batchid", each NormalizeId(_), type nullable text}
+                }
             )
         ),
         WithRequestMatch = Table.NestedJoin(
             ExpandedBusinessCaseCount,
-            {"NormalizedRequestId"},
+            {"NormalizedRequestId", "NormalizedBatchId"},
             ExistingRequests,
-            {"easi_external_id"},
+            {"easi_external_id", "cr69a_batchid"},
             "RequestMatch",
             JoinKind.LeftOuter
         ),
@@ -421,7 +434,7 @@ shared BusinessCaseSolutionPreparation =
                             existingIssues,
                             if businessCaseId = null then "Business Case ID is blank" else null,
                             if requestId = null then "Request ID is blank" else null,
-                            if requestId <> null and requestMatchCount = 0 then "No Request matched Request ID=" & requestId else null,
+                            if requestId <> null and requestMatchCount = 0 then "No current-batch Request matched Request ID=" & requestId else null,
                             if requestId <> null and requestMatchCount > 1 then "Multiple Requests matched Request ID=" & requestId else null,
                             if batchId = null then "Batch ID is blank" else null,
                             if solutionRowCount = null then "Expected 3 solution rows; found no count" else if solutionRowCount <> 3 then "Expected 3 solution rows; found " & Text.From(solutionRowCount) else null,
@@ -457,6 +470,7 @@ shared BusinessCaseSolutionPreparation =
             "UnmappedIssues",
             "NormalizedBusinessCaseId",
             "NormalizedRequestId",
+            "NormalizedBatchId",
             "SolutionRowCount",
             "RequestMatch",
             "BusinessCaseSolutionIssues"
@@ -514,6 +528,7 @@ shared Query =
         HelperColumns = {
             "NormalizedBusinessCaseId",
             "NormalizedRequestId",
+            "NormalizedBatchId",
             "SolutionRowCount",
             "RequestMatch",
             "BusinessCaseSolutionIssues"

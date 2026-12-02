@@ -142,6 +142,7 @@ namespace SystemIntake.Plugins
                 tracing?.Trace("ActivityLog_Create_ApplyActivityType: ActivityType={0}", activityType.Value);
 
                 var serviceFactory = (IOrganizationServiceFactory)serviceProvider.GetService(typeof(IOrganizationServiceFactory));
+                CreateTimelineNote(target, activityType.Value, context, serviceFactory, tracing);
                 if (activityType.Value == ActivityTypeMakeChangesToRequest)
                 {
                     if (context.Mode != SynchronousMode || !context.IsInTransaction)
@@ -220,6 +221,78 @@ namespace SystemIntake.Plugins
             finally
             {
                 tracing?.Trace("ActivityLog_Create_ApplyActivityType: End.");
+            }
+        }
+
+        private static void CreateTimelineNote(
+            Entity target, int activityType, IPluginExecutionContext context,
+            IOrganizationServiceFactory serviceFactory, ITracingService tracing)
+        {
+            var adminNote = target.GetAttributeValue<string>("new_adminnote");
+            var request = target.GetAttributeValue<EntityReference>(RequestLookupField);
+            if (request == null || request.Id == Guid.Empty)
+                return;
+
+            for (var parent = context.ParentContext; parent != null; parent = parent.ParentContext)
+            {
+                if (activityType == ActivityTypeEditRequest
+                    && string.Equals(parent.PrimaryEntityName, "cr69a_editrequest", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(parent.MessageName, "Create", StringComparison.OrdinalIgnoreCase))
+                    return;
+            }
+
+            var service = serviceFactory.CreateOrganizationService(context.UserId);
+            var subject = GetTimelineActionLabel(activityType);
+            var targetStep = target.GetAttributeValue<OptionSetValue>(TargetStepField);
+            if (activityType == ActivityTypeProgressToStep && targetStep != null)
+            {
+                var activityLog = service.Retrieve(ActivityLogEntity, context.PrimaryEntityId, new ColumnSet(TargetStepField));
+                if (!activityLog.FormattedValues.TryGetValue(TargetStepField, out var stepLabel)
+                    || string.IsNullOrWhiteSpace(stepLabel))
+                    stepLabel = "step " + targetStep.Value.ToString(CultureInfo.InvariantCulture);
+
+                subject = "Progressed to " + stepLabel;
+            }
+
+            var actor = target.GetAttributeValue<EntityReference>("new_activityby");
+            var userId = actor?.Id ?? context.InitiatingUserId;
+            if (userId == Guid.Empty)
+                userId = context.UserId;
+
+            if (userId != Guid.Empty)
+            {
+                var user = service.Retrieve("systemuser", userId, new ColumnSet("fullname"));
+                var fullName = user.GetAttributeValue<string>("fullname");
+                if (!string.IsNullOrWhiteSpace(fullName))
+                    subject += " by " + fullName;
+            }
+
+            var noteBody = string.IsNullOrWhiteSpace(adminNote) ? subject : adminNote;
+
+            var noteId = service.Create(new Entity("annotation")
+            {
+                ["objectid"] = request,
+                ["subject"] = subject,
+                ["notetext"] = noteBody
+            });
+            tracing?.Trace("ActivityLog_Create_ApplyActivityType: Created Request Timeline Note {0}.", noteId);
+        }
+
+        private static string GetTimelineActionLabel(int activityType)
+        {
+            switch (activityType)
+            {
+                case ActivityTypeProgressToStep: return "Progress to a New Step";
+                case ActivityTypeIssueLcid: return "Issue a Lifecycle ID";
+                case ActivityTypeNotItGovernanceRequest: return "Not an IT Governance Request";
+                case ActivityTypeNotApprovedByGrb: return "Not approved by GRB";
+                case ActivityTypeCloseRequest: return "Close Request";
+                case ActivityTypeEditRequest: return "Edit Requested";
+                case ActivityTypeReopenRequest: return "Re-open Request";
+                case ActivityTypeMakeChangesToRequest: return "Make Changes to Request";
+                case ActivityTypeReassignRequester: return "Reassign Requester";
+                case ActivityLog_Create_ValidateActivityType.ActivityTypeSetAdminLead: return "Set Admin Lead";
+                default: return "Activity Log";
             }
         }
 

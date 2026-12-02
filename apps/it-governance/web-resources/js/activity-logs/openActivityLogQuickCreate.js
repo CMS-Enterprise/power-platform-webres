@@ -17,6 +17,14 @@
     ReassignRequester: 216640009,
   };
 
+  const ACTIVITY_TYPES_REQUIRING_REVIEW = new Set([
+    ACTIVITY_TYPES.IssueALifeCycleID,
+    ACTIVITY_TYPES.NotAnITGovernanceRequest,
+    ACTIVITY_TYPES.NotApprovedByGRB,
+    ACTIVITY_TYPES.CloseRequest,
+    ACTIVITY_TYPES.ReOpenRequest,
+  ]);
+
   async function refreshEmbeddedWebResources(formContext) {
     const statusValue =
       formContext
@@ -123,6 +131,16 @@
       if (!actionContext) return;
 
       const { reviewId, reviewName, requestId, requestName } = actionContext;
+
+      if (
+        !reviewId &&
+        ACTIVITY_TYPES_REQUIRING_REVIEW.has(activityTypeValue)
+      ) {
+        await Xrm.Navigation.openAlertDialog({
+          text: "This action requires the Request to have a linked Review.",
+        });
+        return;
+      }
 
       const ctx = Xrm.Utility.getGlobalContext();
       const currentUserId = (ctx.userSettings.userId || "").replace(
@@ -235,13 +253,6 @@
         "?$select=_cr69a_systemintakereview_value",
       );
       const reviewId = request?._cr69a_systemintakereview_value;
-
-      if (!reviewId) {
-        await Xrm.Navigation.openAlertDialog({
-          text: "This Request does not have a linked Review.",
-        });
-        return null;
-      }
 
       return {
         reviewId,

@@ -63,7 +63,10 @@
     </style>
     <script>
       const READY_FOR_REVIEW = "cr69a_readyforreview";
-      const CURRENT_PROCESS_STATUS = "new_admingovernancetasklist";
+      const PROCESS_STATUS_FIELDS = [
+        "new_admingovernanceprocessstep",
+        "new_admingovernancetasklist",
+      ];
       const MAX_WAIT_MS = 15000;
       const WAIT_INTERVAL_MS = 250;
       let listenersRegistered = false;
@@ -81,6 +84,15 @@
 
       function getAttr(form, schema) {
         return form ? form.getAttribute(schema) : null;
+      }
+
+      function getProcessStatusAttr(form) {
+        for (const fieldName of PROCESS_STATUS_FIELDS) {
+          const attribute = getAttr(form, fieldName);
+          if (attribute) return attribute;
+        }
+
+        return null;
       }
 
       function render(state) {
@@ -134,14 +146,14 @@
           icon.textContent = "⏳";
           title.textContent = "Awaiting results of the GRT meeting";
           subtitle.textContent =
-            "Waiting for input from the GRT meeting. Once the meeting has finished, please put a link into the Meeting Minutes section of this Review and use the Actions dropdown to move this request to another step in the process.";
+            "Waiting for input from the GRT meeting. Once the meeting has finished, use the Actions dropdown to move this request to another step in the process.";
         } else if (state === "grb-review") {
           card.classList.remove("helper-card--wait");
           card.classList.add("helper-card--action");
           icon.textContent = "⏳";
           title.textContent = "Awaiting results of the GRB review";
           subtitle.textContent =
-            "Waiting for input from the GRB review. Once the review has finished, please put a link into the Meeting Minutes section of this Review and use the Actions dropdown to move this request to another step in the process.";
+            "Waiting for input from the GRB review. Once the review has finished, use the Actions dropdown to move this request to another step in the process.";
         } else if (state === "review") {
           card.classList.remove("helper-card--wait");
           card.classList.add("helper-card--action");
@@ -164,7 +176,7 @@
         if (!form) return false;
 
         const rfr = getAttr(form, READY_FOR_REVIEW);
-        const statusAttr = getAttr(form, CURRENT_PROCESS_STATUS);
+        const statusAttr = getProcessStatusAttr(form);
         const ready = !!(rfr && rfr.getValue());
         const currentStatus = statusAttr ? statusAttr.getValue() : null;
 
@@ -225,7 +237,7 @@
         }
 
         const rfr = getAttr(form, READY_FOR_REVIEW);
-        const statusAttr = getAttr(form, CURRENT_PROCESS_STATUS);
+        const statusAttr = getProcessStatusAttr(form);
         if (!rfr || !statusAttr) {
           setTimeout(() => waitForFormData(startTime), WAIT_INTERVAL_MS);
           return;

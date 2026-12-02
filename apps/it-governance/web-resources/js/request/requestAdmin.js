@@ -60,7 +60,9 @@ function onMigratedLegacyRecordChange(formContext) {
 
 function lockAllFields(formContext) {
   if (parent.lockAllFields) {
-    parent.lockAllFields(formContext);
+    parent.lockAllFields(formContext, {
+      editableSubgrids: ["sg_additional_documentation"],
+    });
   } else {
     console.warn("lockAllFields function not found on parent window");
   }

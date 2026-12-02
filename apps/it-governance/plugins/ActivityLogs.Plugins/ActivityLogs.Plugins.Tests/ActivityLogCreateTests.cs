@@ -35,6 +35,7 @@ internal static class ActivityLogCreateTests
         CopiesAllRequestValues();
         ClearsAllRequestValues();
         CopiesMixedRequestValues();
+        PreservesOmittedRequestValues();
         RejectsUnchangedRequestValues();
         RejectsNonTransactionalRequestChanges();
         ThrowsOnRequestUpdateFailure();
@@ -161,6 +162,19 @@ internal static class ActivityLogCreateTests
         target["new_requestbusinessneed"] = "<first>\r\nSecond";
         AssertRequestUpdate(target, new[] { "New title", "Old\rvalue" }, new[] { "<first>\r\nSecond" },
             "Business or User Need\nBefore: Old\nvalue\nAfter: <first>\nSecond");
+    }
+
+    private static void PreservesOmittedRequestValues()
+    {
+        var titleOnly = NewRequestChangesLog();
+        titleOnly["new_requesttitle"] = "New title";
+        AssertRequestUpdate(titleOnly, new[] { "Old title", "Old need" }, new[] { "New title" },
+            "Request Title\nBefore: Old title\nAfter: New title");
+
+        var businessNeedOnly = NewRequestChangesLog();
+        businessNeedOnly["new_requestbusinessneed"] = null;
+        AssertRequestUpdate(businessNeedOnly, new[] { "Old title", "Old need" }, new string[] { null },
+            "Business or User Need\nBefore: Old need\nAfter: [cleared]");
     }
 
     private static void RejectsUnchangedRequestValues()
@@ -462,9 +476,18 @@ internal static class ActivityLogCreateTests
             Updates.Add(entity);
         }
 
-        public Guid Create(Entity entity) => throw new NotSupportedException();
+        public Guid Create(Entity entity)
+        {
+            if (entity.LogicalName == "annotation")
+                return Guid.NewGuid();
+            throw new NotSupportedException();
+        }
+
         public Entity Retrieve(string entityName, Guid id, ColumnSet columnSet)
         {
+            if (serviceUserId.HasValue && entityName == "systemuser"
+                && columnSet.Columns.Count == 1 && columnSet.Columns[0] == "fullname")
+                return new Entity(entityName, id);
             if (serviceUserId.HasValue)
                 throw new UnauthorizedAccessException();
             if (entityName == "systemuser" && SelectedUser?.Id == id)

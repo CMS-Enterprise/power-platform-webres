@@ -477,8 +477,10 @@ namespace SystemIntake.Plugins
             var sections = new List<string>();
             foreach (var field in RequestChangeFields)
             {
+                if (!activityLog.Attributes.TryGetValue(field.ActivityLogField, out var submitted))
+                    continue;
+
                 var before = NormalizeChangeValue(current.GetAttributeValue<object>(field.RequestField));
-                var submitted = activityLog.GetAttributeValue<object>(field.ActivityLogField);
                 var after = NormalizeChangeValue(submitted);
                 if (Equals(before, after))
                     continue;

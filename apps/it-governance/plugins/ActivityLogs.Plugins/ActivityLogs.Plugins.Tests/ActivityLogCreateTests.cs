@@ -37,7 +37,7 @@ internal static class ActivityLogCreateTests
         CopiesMixedRequestValues();
         PreservesOmittedRequestValues();
         RejectsUnchangedRequestValues();
-        RejectsNonTransactionalRequestChanges();
+        RejectsInvalidExecutionBeforeCreatingTimelineNotes();
         ThrowsOnRequestUpdateFailure();
         RejectsInvalidReassignment();
         VerifiesReassignment(Guid.NewGuid());
@@ -236,12 +236,25 @@ internal static class ActivityLogCreateTests
                 "Unexpected change to Activity Log audit field " + attribute.Key);
     }
 
-    private static void RejectsNonTransactionalRequestChanges()
+    private static void RejectsInvalidExecutionBeforeCreatingTimelineNotes()
     {
-        var services = new PluginServices(NewRequestChangesLog());
+        AssertRejectedBeforeTimelineNote(RequestChangeServices(NewRequestChangesLog()),
+            "Make Changes to Request requires a synchronous PostOperation transaction.");
+        AssertRejectedBeforeTimelineNote(NewReassignment(),
+            "Reassign Requester requires a synchronous PostOperation transaction.");
+    }
+
+    private static void AssertRejectedBeforeTimelineNote(PluginServices services, string expectedMessage)
+    {
+        services.Context.Mode = 1;
+        ExpectPluginError(Handler, services, 40, expectedMessage);
+
+        services.Context.Mode = 0;
         services.Context.IsInTransaction = false;
-        ExpectPluginError(Handler, services, 40, "Make Changes to Request requires a synchronous PostOperation transaction.");
-        Require(services.SystemServiceRequests == 0, "An unconfigured step must not attempt a privileged update.");
+        ExpectPluginError(Handler, services, 40, expectedMessage);
+
+        Require(services.TimelineNotesCreated == 0, "A rejected step must not create a timeline note.");
+        Require(services.SystemServiceRequests == 0, "A rejected step must not attempt a privileged update.");
     }
 
     private static void ThrowsOnRequestUpdateFailure()
@@ -443,6 +456,7 @@ internal static class ActivityLogCreateTests
         public Entity SelectedUser { get; set; }
         public Entity CurrentRequest { get; set; }
         public int SystemServiceRequests { get; private set; }
+        public int TimelineNotesCreated { get; private set; }
         private Guid? serviceUserId;
 
         public PluginServices(Entity target)
@@ -479,7 +493,10 @@ internal static class ActivityLogCreateTests
         public Guid Create(Entity entity)
         {
             if (entity.LogicalName == "annotation")
+            {
+                TimelineNotesCreated++;
                 return Guid.NewGuid();
+            }
             throw new NotSupportedException();
         }
 

@@ -141,22 +141,24 @@ namespace SystemIntake.Plugins
 
                 tracing?.Trace("ActivityLog_Create_ApplyActivityType: ActivityType={0}", activityType.Value);
 
+                if (context.Mode != SynchronousMode || !context.IsInTransaction)
+                {
+                    if (activityType.Value == ActivityTypeMakeChangesToRequest)
+                        throw new InvalidPluginExecutionException("Make Changes to Request requires a synchronous PostOperation transaction.");
+                    if (activityType.Value == ActivityTypeReassignRequester)
+                        throw new InvalidPluginExecutionException("Reassign Requester requires a synchronous PostOperation transaction.");
+                }
+
                 var serviceFactory = (IOrganizationServiceFactory)serviceProvider.GetService(typeof(IOrganizationServiceFactory));
                 CreateTimelineNote(target, activityType.Value, context, serviceFactory, tracing);
                 if (activityType.Value == ActivityTypeMakeChangesToRequest)
                 {
-                    if (context.Mode != SynchronousMode || !context.IsInTransaction)
-                        throw new InvalidPluginExecutionException("Make Changes to Request requires a synchronous PostOperation transaction.");
-
                     ApplyRequestChanges(target, context.PrimaryEntityId, serviceFactory, tracing);
                     return;
                 }
 
                 if (activityType.Value == ActivityTypeReassignRequester)
                 {
-                    if (context.Mode != SynchronousMode || !context.IsInTransaction)
-                        throw new InvalidPluginExecutionException("Reassign Requester requires a synchronous PostOperation transaction.");
-
                     ReassignRequester(target, context.PrimaryEntityId, serviceFactory, tracing);
                     return;
                 }

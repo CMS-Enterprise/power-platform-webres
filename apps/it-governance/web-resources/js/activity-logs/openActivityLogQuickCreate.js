@@ -236,13 +236,19 @@
       );
       const reviewId = request?._cr69a_systemintakereview_value;
 
+      if (!reviewId) {
+        await Xrm.Navigation.openAlertDialog({
+          text: "This Request does not have a linked Review.",
+        });
+        return null;
+      }
+
       return {
         reviewId,
-        reviewName: reviewId
-          ? request[
-              "_cr69a_systemintakereview_value@OData.Community.Display.V1.FormattedValue"
-            ] || "Review"
-          : null,
+        reviewName:
+          request[
+            "_cr69a_systemintakereview_value@OData.Community.Display.V1.FormattedValue"
+          ] || "Review",
         requestId: recordId,
         requestName: recordName || "Request",
       };

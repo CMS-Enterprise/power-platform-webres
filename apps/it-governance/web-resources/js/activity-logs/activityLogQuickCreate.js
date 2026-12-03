@@ -13,6 +13,9 @@ const ACTIVITY_TYPES = {
   CloseRequest: 216640004,
   EditRequest: 216640005, // not used in this context; separate quick create
   ReopenRequest: 216640006,
+  SetAdminLead: 216640007,
+  UpdateRequestDetails: 216640008,
+  ReassignRequester: 216640009,
 };
 
 const ACTIVITY_TITLES = {
@@ -22,10 +25,21 @@ const ACTIVITY_TITLES = {
   216640003: "Not Approved by GRB",
   216640004: "Close Request",
   216640006: "Re-open Request",
+  216640007: "Set Admin Lead",
+  216640008: "Make Changes to Request",
+  216640009: "Reassign Requester",
 };
 
 const WHY_CLOSING_FIELD = "cr3ee_whyareyouclosingthisrequest";
 const WHY_REOPENING_FIELD = "new_whyareyoureopeningthisrequest";
+
+const REQUEST_CHANGE_FIELD_MAP = {
+  new_requesttitle: "new_name",
+  new_requestbusinessneed: "cr3ee_business_need_multi",
+};
+
+let requestChangesInitialized = false;
+let requestChangesInitializationPromise = null;
 
 const FIELD_DEFAULT_LABELS = {
   [WHY_CLOSING_FIELD]: "Why are you closing this request?",
@@ -74,6 +88,10 @@ const ALL_FIELDS = [
   WHY_REOPENING_FIELD,
   GRT_MEETING_DATE_FIELD,
   GRB_REVIEW_MEETING_DATE_FIELD,
+  "new_adminlead",
+  "new_newrequester",
+  "new_previousrequester",
+  ...Object.keys(REQUEST_CHANGE_FIELD_MAP),
 ];
 
 // Config per activity type
@@ -238,14 +256,53 @@ const TYPE_RULES = {
     ],
     require: [],
   },
+
+  [ACTIVITY_TYPES.SetAdminLead]: {
+    show: ["new_adminlead", "cr3ee_reason"],
+    hide: [
+      "cr3ee_lifecycleid",
+      "cr3ee_lcid",
+      "new_lcidtype",
+      "new_lcidcomponent",
+      "new_lcidisshortened",
+      "new_lcidislowit",
+      "cr3ee_projectcostbaseline",
+      "cr3ee_expirationdate",
+      "cr3ee_scopeofthelifecycleid",
+      "cr3ee_trbconsult",
+      "new_process_target_step",
+      WHY_CLOSING_FIELD,
+      "new_requester_feedback",
+      "new_recommendationsforthegrb",
+      "new_additionalinformation",
+      "new_adminnote",
+      "cr3ee_nextsteps",
+      WHY_REOPENING_FIELD,
+      GRT_MEETING_DATE_FIELD,
+      GRB_REVIEW_MEETING_DATE_FIELD,
+    ],
+    require: ["new_adminlead", "cr3ee_reason"],
+  },
+
+  [ACTIVITY_TYPES.UpdateRequestDetails]: {
+    show: [...Object.keys(REQUEST_CHANGE_FIELD_MAP), "cr3ee_reason"],
+    require: ["cr3ee_reason"],
+  },
+
+  [ACTIVITY_TYPES.ReassignRequester]: {
+    show: ["new_newrequester", "cr3ee_reason"],
+    require: ["new_newrequester", "cr3ee_reason"],
+  },
 };
 
 function onLoad(executionContext) {
   const formContext = executionContext.getFormContext();
 
+  formContext.data.entity.addOnSave(preventUninitializedRequestChangesSave);
   applyRules(formContext);
   updateProcessTargetStepVisibility(formContext);
   updateLifecycleIdSelectionVisibility(formContext);
+  initializeRequestChangeFields(formContext);
 }
 
 function onActivityTypeChange(executionContext) {
@@ -254,6 +311,126 @@ function onActivityTypeChange(executionContext) {
   applyRules(formContext);
   updateProcessTargetStepVisibility(formContext);
   updateLifecycleIdSelectionVisibility(formContext);
+  initializeRequestChangeFields(formContext);
+}
+
+function preventUninitializedRequestChangesSave(saveContext) {
+  const formContext = saveContext.getFormContext();
+  const activityType = formContext
+    .getAttribute("cr3ee_activitytype")
+    ?.getValue();
+
+  if (
+    activityType === ACTIVITY_TYPES.UpdateRequestDetails &&
+    !requestChangesInitialized
+  ) {
+    saveContext.getEventArgs().preventDefault();
+    formContext.ui.setFormNotification(
+      "Wait for the current Request values to finish loading before saving.",
+      "ERROR",
+      "request-changes-not-loaded",
+    );
+  }
+}
+
+async function initializeRequestChangeFields(formContext) {
+  const activityType = formContext
+    .getAttribute("cr3ee_activitytype")
+    ?.getValue();
+
+  if (activityType !== ACTIVITY_TYPES.UpdateRequestDetails) {
+    return;
+  }
+
+  if (requestChangesInitialized) {
+    return;
+  }
+
+  if (requestChangesInitializationPromise) {
+    return requestChangesInitializationPromise;
+  }
+
+  requestChangesInitializationPromise = loadRequestChangeFields(formContext);
+
+  try {
+    await requestChangesInitializationPromise;
+  } finally {
+    requestChangesInitializationPromise = null;
+  }
+}
+
+async function loadRequestChangeFields(formContext) {
+  const requestLookup = formContext.getAttribute("new_systemintake")?.getValue();
+  const requestId = requestLookup?.[0]?.id?.replace(/[{}]/g, "");
+  const missingFields = Object.keys(REQUEST_CHANGE_FIELD_MAP).filter(
+    (fieldName) => !formContext.getAttribute(fieldName),
+  );
+
+  if (!requestId) {
+    formContext.ui.setFormNotification(
+      "A related Request is required before its values can be loaded.",
+      "ERROR",
+      "request-changes-not-loaded",
+    );
+    return;
+  }
+
+  if (missingFields.length > 0) {
+    console.error(
+      "[activityLogQuickCreate] Request change fields are missing from the form",
+      missingFields,
+    );
+    formContext.ui.setFormNotification(
+      "The Request change fields are not configured on this form. Close the form and contact your system administrator.",
+      "ERROR",
+      "request-changes-not-loaded",
+    );
+    return;
+  }
+
+  setRequestChangeControlsDisabled(formContext, true);
+  Xrm.Utility.showProgressIndicator("Loading current Request values...");
+
+  try {
+    const requestFields = Object.values(REQUEST_CHANGE_FIELD_MAP);
+    const request = await Xrm.WebApi.retrieveRecord(
+      "new_systemintake",
+      requestId,
+      `?$select=${requestFields.join(",")}`,
+    );
+
+    Object.entries(REQUEST_CHANGE_FIELD_MAP).forEach(
+      ([activityLogField, requestField]) => {
+        const attribute = formContext.getAttribute(activityLogField);
+        if (!attribute) return;
+
+        attribute.setValue(request[requestField] ?? null);
+        attribute.setSubmitMode("always");
+      },
+    );
+
+    requestChangesInitialized = true;
+    formContext.ui.clearFormNotification("request-changes-not-loaded");
+  } catch (error) {
+    console.error(
+      "[activityLogQuickCreate] unable to load Request values",
+      error,
+    );
+    formContext.ui.setFormNotification(
+      "The current Request values could not be loaded. Close this form and try again.",
+      "ERROR",
+      "request-changes-not-loaded",
+    );
+  } finally {
+    Xrm.Utility.closeProgressIndicator();
+    setRequestChangeControlsDisabled(formContext, !requestChangesInitialized);
+  }
+}
+
+function setRequestChangeControlsDisabled(formContext, disabled) {
+  Object.keys(REQUEST_CHANGE_FIELD_MAP).forEach((fieldName) => {
+    formContext.getControl(fieldName)?.setDisabled(disabled);
+  });
 }
 
 function onProcessTargetStepChange(executionContext) {

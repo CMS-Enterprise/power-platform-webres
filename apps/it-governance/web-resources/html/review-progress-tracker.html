@@ -160,7 +160,12 @@
 
     <script>
       // Process steps configuration
-      const CURRENT_PROCESS_STATUS = "new_admingovernancetasklist";
+      // The same tracker is embedded on both the Admin Review and Request forms.
+      // Use whichever process-step attribute is available on the parent form.
+      const PROCESS_STATUS_FIELDS = [
+        "new_admingovernancetasklist",
+        "new_admingovernanceprocessstep",
+      ];
       const MAX_WAIT_MS = 15000;
       const WAIT_INTERVAL_MS = 250;
       let listenersRegistered = false;
@@ -186,6 +191,15 @@
 
       function getAttr(form, schema) {
         return form ? form.getAttribute(schema) : null;
+      }
+
+      function getProcessStatusAttr(form) {
+        for (const fieldName of PROCESS_STATUS_FIELDS) {
+          const attribute = getAttr(form, fieldName);
+          if (attribute) return attribute;
+        }
+
+        return null;
       }
 
       function renderProgress(currentStatus) {
@@ -235,7 +249,7 @@
         const form = getParentForm();
         if (!form) return false;
 
-        const statusAttr = getAttr(form, CURRENT_PROCESS_STATUS);
+        const statusAttr = getProcessStatusAttr(form);
         const statusValue = statusAttr ? statusAttr.getValue() : null;
         if (statusValue === null || statusValue === undefined) {
           return false;
@@ -258,7 +272,7 @@
         }
 
         const form = getParentForm();
-        const statusAttr = getAttr(form, CURRENT_PROCESS_STATUS);
+        const statusAttr = getProcessStatusAttr(form);
 
         if (!form || !statusAttr) {
           window.setTimeout(() => waitForFormData(startTime), WAIT_INTERVAL_MS);

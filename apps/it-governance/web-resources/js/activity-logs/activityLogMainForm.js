@@ -6,6 +6,9 @@ const ACTIVITY_TYPES = {
   CloseRequest: 216640004,
   EditRequest: 216640005,
   ReopenRequest: 216640006,
+  SetAdminLead: 216640007,
+  UpdateRequestDetails: 216640008,
+  ReassignRequester: 216640009,
 };
 
 const ALL_SECTIONS = [
@@ -16,6 +19,9 @@ const ALL_SECTIONS = [
   "section_issue_lcid",
   "section_progress_to_a_new_step",
   "section_request_edits",
+  "section_set_admin_lead",
+  "section_make_changes_to_request",
+  "section_reassign_requester",
 ];
 
 const TYPE_TO_SECTIONS = {
@@ -26,6 +32,11 @@ const TYPE_TO_SECTIONS = {
   [ACTIVITY_TYPES.CloseRequest]: ["section_close_request"],
   [ACTIVITY_TYPES.EditRequest]: ["section_request_edits"],
   [ACTIVITY_TYPES.ReopenRequest]: ["section_reopen_request"],
+  [ACTIVITY_TYPES.SetAdminLead]: ["section_set_admin_lead"],
+  [ACTIVITY_TYPES.UpdateRequestDetails]: [
+    "section_make_changes_to_request",
+  ],
+  [ACTIVITY_TYPES.ReassignRequester]: ["section_reassign_requester"],
 };
 
 const TAB_NAME = "General";

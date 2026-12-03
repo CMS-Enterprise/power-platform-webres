@@ -12,12 +12,27 @@
     CloseRequest: 216640004,
     EditRequest: 216640005, //not used in this context
     ReOpenRequest: 216640006,
+    SetAdminLead: 216640007,
+    UpdateRequestDetails: 216640008,
+    ReassignRequester: 216640009,
   };
 
+  const ACTIVITY_TYPES_REQUIRING_REVIEW = new Set([
+    ACTIVITY_TYPES.IssueALifeCycleID,
+    ACTIVITY_TYPES.NotAnITGovernanceRequest,
+    ACTIVITY_TYPES.NotApprovedByGRB,
+    ACTIVITY_TYPES.CloseRequest,
+    ACTIVITY_TYPES.ReOpenRequest,
+  ]);
+
   async function refreshEmbeddedWebResources(formContext) {
-    const statusValue = formContext
-      ?.getAttribute?.("new_admingovernancetasklist")
-      ?.getValue?.();
+    const statusValue =
+      formContext
+        ?.getAttribute?.("new_admingovernanceprocessstep")
+        ?.getValue?.() ??
+      formContext
+        ?.getAttribute?.("new_admingovernancetasklist")
+        ?.getValue?.();
     const controls = formContext?.ui?.controls;
 
     if (!controls?.forEach) {
@@ -61,6 +76,16 @@
                 },
               );
               contentWindow.refreshReadyForReview();
+            }
+
+            if (typeof contentWindow.refreshProgressTracker === "function") {
+              console.log(
+                "[openActivityLogQuickCreate] refreshing progress tracker from parent form",
+                {
+                  controlName: control.getName?.(),
+                },
+              );
+              contentWindow.refreshProgressTracker();
             }
           },
           (error) => {
@@ -107,6 +132,16 @@
 
       const { reviewId, reviewName, requestId, requestName } = actionContext;
 
+      if (
+        !reviewId &&
+        ACTIVITY_TYPES_REQUIRING_REVIEW.has(activityTypeValue)
+      ) {
+        await Xrm.Navigation.openAlertDialog({
+          text: "This action requires the Request to have a linked Review.",
+        });
+        return;
+      }
+
       const ctx = Xrm.Utility.getGlobalContext();
       const currentUserId = (ctx.userSettings.userId || "").replace(
         /[{}]/g,
@@ -116,11 +151,8 @@
 
       // NOTE: Parameter names must match your Activity Log lookup schema names
       const parameters = {
-        // Prefill parent lookups
-        new_adminreview: reviewId,
-        new_adminreviewname: reviewName,
-        new_adminreviewtype: REVIEW_ENTITY,
-
+        // Prefill the Request lookup. The legacy Review lookup is optional so
+        // Request actions continue to work as Review is deprecated.
         new_systemintake: requestId,
         new_systemintakename: requestName,
         new_systemintaketype: REQUEST_ENTITY,
@@ -131,10 +163,18 @@
         new_activitybytype: "systemuser",
 
         cr3ee_activitytype: activityTypeValue,
-
-        // Allow per-button overrides
-        ...extraParams,
       };
+
+      if (reviewId) {
+        Object.assign(parameters, {
+          new_adminreview: reviewId,
+          new_adminreviewname: reviewName,
+          new_adminreviewtype: REVIEW_ENTITY,
+        });
+      }
+
+      // Allow per-button overrides
+      Object.assign(parameters, extraParams);
 
       const formOptions = {
         entityName: "new_activitylogs",
@@ -214,13 +254,6 @@
       );
       const reviewId = request?._cr69a_systemintakereview_value;
 
-      if (!reviewId) {
-        await Xrm.Navigation.openAlertDialog({
-          text: "This Request does not have a linked Review.",
-        });
-        return null;
-      }
-
       return {
         reviewId,
         reviewName:
@@ -272,6 +305,24 @@
     return openActivityLogQuickCreate(
       primaryControl,
       ACTIVITY_TYPES.ReOpenRequest,
+    );
+  };
+  window.ITGov_SetAdminLead = function (primaryControl) {
+    return openActivityLogQuickCreate(
+      primaryControl,
+      ACTIVITY_TYPES.SetAdminLead,
+    );
+  };
+  window.ITGov_MakeChangesToRequest = function (primaryControl) {
+    return openActivityLogQuickCreate(
+      primaryControl,
+      ACTIVITY_TYPES.UpdateRequestDetails,
+    );
+  };
+  window.ITGov_ReassignRequester = function (primaryControl) {
+    return openActivityLogQuickCreate(
+      primaryControl,
+      ACTIVITY_TYPES.ReassignRequester,
     );
   };
 })();

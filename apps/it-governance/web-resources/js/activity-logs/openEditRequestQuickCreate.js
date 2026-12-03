@@ -125,4 +125,5 @@
   }
 
   window.openEditRequestQuickCreate = openEditRequestQuickCreate;
+  window.ITGov_CreateEditRequest = openEditRequestQuickCreate;
 })();

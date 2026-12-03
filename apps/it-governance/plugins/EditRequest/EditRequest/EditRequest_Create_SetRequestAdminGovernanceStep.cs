@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Query;
 
 namespace EditRequest
 {
@@ -84,6 +85,36 @@ namespace EditRequest
                 }
 
                 var formNeedsEdits = target.GetAttributeValue<OptionSetValue>(FormNeedsEditsField);
+                var serviceFactory = (IOrganizationServiceFactory)serviceProvider.GetService(typeof(IOrganizationServiceFactory));
+                var service = serviceFactory.CreateOrganizationService(context.UserId);
+                var requestRef = GetRequiredReference(target, tracing, RequestLookupField, "Request");
+                var adminNote = target.GetAttributeValue<string>(AdminNoteField);
+                var activityByRef = GetSubmittingUserReference(context);
+                if (requestRef != null)
+                {
+                    var subject = formNeedsEdits == null || formNeedsEdits.Value == FormNoTargetProvided
+                        ? "Edit Requested"
+                        : "Edit Requested for " + GetFormNeedsEditsLabel(formNeedsEdits.Value);
+                    if (activityByRef != null)
+                    {
+                        var submittingUser = service.Retrieve(SystemUserEntity, activityByRef.Id, new ColumnSet("fullname"));
+                        var fullName = submittingUser.GetAttributeValue<string>("fullname");
+                        if (!string.IsNullOrWhiteSpace(fullName))
+                            subject += " by " + fullName;
+                    }
+
+                    var noteBody = string.IsNullOrWhiteSpace(adminNote) ? subject : adminNote;
+
+                    var note = new Entity("annotation")
+                    {
+                        ["objectid"] = requestRef,
+                        ["subject"] = subject,
+                        ["notetext"] = noteBody
+                    };
+                    var noteId = service.Create(note);
+                    tracing?.Trace("EditRequest_Create_SetRequestAdminGovernanceStep: Created Request Timeline Note {0}.", noteId);
+                }
+
                 if (formNeedsEdits == null)
                 {
                     tracing?.Trace("EditRequest_Create_SetRequestAdminGovernanceStep: Form needs edits choice ({0}) is missing. Exiting.", FormNeedsEditsField);
@@ -100,10 +131,6 @@ namespace EditRequest
                     return;
                 }
 
-                var serviceFactory = (IOrganizationServiceFactory)serviceProvider.GetService(typeof(IOrganizationServiceFactory));
-                var service = serviceFactory.CreateOrganizationService(context.UserId);
-
-                var requestRef = GetRequiredReference(target, tracing, RequestLookupField, "Request");
                 var reviewRef = GetRequiredReference(target, tracing, ReviewLookupField, "Review");
                 if (requestRef == null || reviewRef == null)
                 {
@@ -122,7 +149,6 @@ namespace EditRequest
                 CopyIfPresent(target, activityLog, AdditionalInformationField, ActivityLogAdditionalInformationField);
                 CopyIfPresent(target, activityLog, AdminNoteField, ActivityLogAdminNoteField);
 
-                var activityByRef = GetSubmittingUserReference(context);
                 if (activityByRef != null)
                     activityLog[ActivityLogActivityByField] = activityByRef;
 

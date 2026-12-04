@@ -231,7 +231,7 @@ shared NotesQA = let
 in
     Output;
 
-shared #"notes 1" = let
+shared #"Notes 1" = let
     LoadableRows = Table.SelectRows(NotesPreparation, each [id] <> null),
     SelectedColumns = Table.SelectColumns(
         LoadableRows,

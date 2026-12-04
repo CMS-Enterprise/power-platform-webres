@@ -17,6 +17,7 @@ import {
   resolveManifestPath,
   validateDataverseEnv,
 } from "./dataflow-common.mjs";
+import { normalizeMashupForComparison } from "./dataflow-content-normalization.mjs";
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
@@ -205,8 +206,8 @@ async function buildComparisonResult(entry, remote) {
   const inSync = localContent === remoteContent;
   const formatOnly =
     !inSync &&
-    removeWhitespaceOutsideQuotedText(localContent) ===
-      removeWhitespaceOutsideQuotedText(remoteContent);
+    normalizeMashupForComparison(localContent) ===
+      normalizeMashupForComparison(remoteContent);
   const status = inSync ? "IN_SYNC" : formatOnly ? "FORMAT_ONLY" : "DIFFERS";
 
   return {
@@ -221,52 +222,13 @@ async function buildComparisonResult(entry, remote) {
   };
 }
 
-function removeWhitespaceOutsideQuotedText(value) {
-  let output = "";
-  let inQuotedText = false;
-
-  for (let index = 0; index < value.length; index += 1) {
-    const char = value[index];
-
-    if (inQuotedText) {
-      output += char;
-
-      if (char === '"') {
-        const next = value[index + 1];
-        if (next === '"') {
-          output += next;
-          index += 1;
-        } else {
-          inQuotedText = false;
-        }
-      }
-
-      continue;
-    }
-
-    if (char === '"') {
-      inQuotedText = true;
-      output += char;
-      continue;
-    }
-
-    if (/\s/.test(char)) {
-      continue;
-    }
-
-    output += char;
-  }
-
-  return output;
-}
-
 function buildGuidance(status) {
   if (status === "IN_SYNC") {
     return "Local file matches the Dataverse mashup document.";
   }
 
   if (status === "FORMAT_ONLY") {
-    return "Local file differs from Dataverse only by whitespace/formatting.";
+    return "Local file differs from Dataverse only by comments or whitespace/formatting.";
   }
 
   return "Local file differs from Dataverse. Pull or review before relying on the local copy.";

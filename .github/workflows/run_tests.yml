@@ -33,6 +33,8 @@ jobs:
         run: npm run deployment-settings:check
       - name: Test deployment settings validator
         run: npm run test:deployment-settings
+      - name: Test dataflow comparison normalization
+        run: npm run test:dataflows
       - uses: actions/setup-python@v7 # Python is required for pre-commit/action
         with:
           python-version: '3.12'

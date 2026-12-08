@@ -91,10 +91,10 @@ shared LCIDPreparation = let
     in
       if retirementDate <> null and retirementDate <= Today then
         216640002
-      else if retirementDate <> null and retirementDate > Today then
-        216640000
       else if expirationDate <> null and expirationDate <= Today then
         216640001
+      else if retirementDate <> null and retirementDate > Today then
+        216640000
       else if expirationDate <> null and expirationDate > Today then
         216640000
       else if legacyStatus <> null and Record.HasFields(LCIDStatusMap, legacyStatus) then

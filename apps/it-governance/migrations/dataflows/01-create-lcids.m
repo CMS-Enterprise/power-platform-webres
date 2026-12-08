@@ -131,7 +131,7 @@ shared LCIDPreparation = let
 in
   #"Remove Columns";
 shared LCIDStatusQA = let
-  Issues = Table.SelectRows(LCIDPreparation, each [LCIDStatusIssues] <> null),
+  Issues = Table.SelectRows(LCIDPreparation, each [cr3ee_lcidstatus] = null),
   OutputColumns = List.Intersect(
     {
       {
@@ -150,11 +150,12 @@ shared LCIDStatusQA = let
 in
   Output;
 shared LoadToFinal = let
+  BlockingRows = Table.SelectRows(LCIDPreparation, each [cr3ee_lcidstatus] = null),
   ValidatedPreparation =
-    if Table.RowCount(LCIDStatusQA) > 0 then
-      error "One or more LCID rows has an undetermined status. Review LCIDStatusQA before loading LCIDs."
+    if Table.IsEmpty(BlockingRows) then
+      LCIDPreparation
     else
-      LCIDPreparation,
+      error "One or more LCID rows has an undetermined status. Review LCIDStatusQA before loading LCIDs.",
   Output = Table.RemoveColumns(ValidatedPreparation, {"LCIDStatusIssues"}, MissingField.Ignore)
 in
   Output;

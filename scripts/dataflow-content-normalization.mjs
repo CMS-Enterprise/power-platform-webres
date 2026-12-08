@@ -22,6 +22,7 @@ export function normalizeMashupForComparison(value) {
     }
 
     if (char === "/" && next === "*") {
+      const start = index;
       index += 2;
       while (
         index < value.length &&
@@ -31,6 +32,8 @@ export function normalizeMashupForComparison(value) {
       }
       if (index < value.length) {
         index += 2;
+      } else {
+        tokens.push(value.slice(start));
       }
       continue;
     }

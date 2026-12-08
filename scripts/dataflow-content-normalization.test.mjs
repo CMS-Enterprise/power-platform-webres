@@ -44,6 +44,17 @@ test("ends a block comment at the first closing marker", () => {
   );
 });
 
+test("preserves unterminated block comments as substantive content", () => {
+  const valid = "section Section1; shared Query = 1;";
+  const invalid = `${valid} /* unfinished`;
+
+  assert.notEqual(
+    normalizeMashupForComparison(valid),
+    normalizeMashupForComparison(invalid),
+  );
+  assert.match(normalizeMashupForComparison(invalid), /\/\* unfinished/);
+});
+
 test("preserves token boundaries when removing comments", () => {
   const separated = `shared Query = let
     x = true,

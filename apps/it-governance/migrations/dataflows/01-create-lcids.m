@@ -73,7 +73,25 @@ shared LCIDPreparation = let
     else
       try Date.From(v) otherwise null,
 
-  Today = Date.From(DateTimeZone.FixedUtcNow()),
+  NormalizeDateTime = (v as any) as nullable datetime =>
+    if not HasPopulatedValue(v) then
+      null
+    else if Value.Is(v, type datetimezone) then
+      DateTimeZone.RemoveZone(DateTimeZone.ToUtc(v))
+    else if Value.Is(v, type datetime) then
+      v
+    else if Value.Is(v, type date) then
+      DateTime.From(v)
+    else
+      try
+        DateTimeZone.RemoveZone(
+          DateTimeZone.ToUtc(DateTimeZone.FromText(Text.Trim(Text.From(v))))
+        )
+      otherwise
+        try DateTime.FromText(Text.Trim(Text.From(v))) otherwise null,
+
+  CurrentUtc = DateTimeZone.RemoveZone(DateTimeZone.FixedUtcNow()),
+  Today = Date.From(CurrentUtc),
   LCIDStatusMap = [
     LCID_ISSUED = 216640000,
     ISSUED = 216640000,
@@ -85,15 +103,15 @@ shared LCIDPreparation = let
 
   ResolveLCIDStatus = (row as record) as nullable number =>
     let
-      retirementDate = NormalizeDate(Record.FieldOrDefault(row, "cr69a_lcid_retires_at", null)),
+      retirementDateTime = NormalizeDateTime(Record.FieldOrDefault(row, "cr69a_lcid_retires_at", null)),
       expirationDate = NormalizeDate(Record.FieldOrDefault(row, "cr69a_lcid_expires_at", null)),
       legacyStatus = Normalize(Record.FieldOrDefault(row, "cr69a_decision_state", null))
     in
-      if retirementDate <> null and retirementDate <= Today then
+      if retirementDateTime <> null and retirementDateTime <= CurrentUtc then
         216640002
       else if expirationDate <> null and expirationDate <= Today then
         216640001
-      else if retirementDate <> null and retirementDate > Today then
+      else if retirementDateTime <> null and retirementDateTime > CurrentUtc then
         216640000
       else if expirationDate <> null and expirationDate > Today then
         216640000

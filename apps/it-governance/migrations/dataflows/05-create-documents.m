@@ -264,7 +264,12 @@ shared DocumentPreparation =
 
 shared DocumentQA =
     let
-        Issues = Table.SelectRows(DocumentPreparation, each [UnmappedIssues] <> null),
+        HasIssue = (v as any) as logical =>
+            let
+                textValue = if v = null then null else Text.Trim(Text.From(v))
+            in
+                textValue <> null and textValue <> "" and Text.Upper(textValue) <> "NULL",
+        Issues = Table.SelectRows(DocumentPreparation, each HasIssue([UnmappedIssues])),
         OutputColumns = List.Combine(
             {
                 List.Intersect(
@@ -288,11 +293,27 @@ shared DocumentQA =
 
 shared cr69a_systemintakestagingdocument =
     let
-        ValidatedPreparation =
-            if Table.RowCount(DocumentQA) > 0 then
-                error "One or more Document rows is invalid or could not be matched to exactly one Request. Review DocumentQA before loading Documents."
-            else
-                DocumentPreparation,
+        HasIssue = (v as any) as logical =>
+            let
+                textValue = if v = null then null else Text.Trim(Text.From(v))
+            in
+                textValue <> null and textValue <> "" and Text.Upper(textValue) <> "NULL",
+        ValidatedPreparation = Table.SelectRows(
+            DocumentPreparation,
+            each
+                let
+                    issue = Record.FieldOrDefault(_, "UnmappedIssues", null),
+                    documentId = Record.FieldOrDefault(_, "NormalizedDocumentRecordId", null)
+                in
+                    if not HasIssue(issue) then
+                        true
+                    else
+                        error Error.Record(
+                            "Document validation",
+                            "A Document row is invalid or could not be matched to exactly one Request. Review DocumentQA before loading Documents.",
+                            [DocumentId = documentId, UnmappedIssues = issue]
+                        )
+        ),
         HelperColumns = {
             "NormalizedDocumentRecordId",
             "NormalizedRequestId",

@@ -164,7 +164,12 @@ shared ContractNumberPreparation = let
 in
     WithQA;
 shared ContractNumberQA = let
-    Issues = Table.SelectRows(ContractNumberPreparation, each [UnmappedIssues] <> null),
+    HasIssue = (v as any) as logical =>
+        let
+            textValue = if v = null then null else Text.Trim(Text.From(v))
+        in
+            textValue <> null and textValue <> "" and Text.Upper(textValue) <> "NULL",
+    Issues = Table.SelectRows(ContractNumberPreparation, each HasIssue([UnmappedIssues])),
     Output = Table.SelectColumns(
         Issues,
         List.Combine(
@@ -183,11 +188,27 @@ shared ContractNumberQA = let
 in
     Output;
 shared ContractNumbers = let
-    ValidatedPreparation =
-        if Table.RowCount(ContractNumberQA) > 0 then
-            error "One or more Contract Number rows is invalid or could not be matched to a Request. Review ContractNumberQA before loading Contract Numbers."
-        else
-            ContractNumberPreparation,
+    HasIssue = (v as any) as logical =>
+        let
+            textValue = if v = null then null else Text.Trim(Text.From(v))
+        in
+            textValue <> null and textValue <> "" and Text.Upper(textValue) <> "NULL",
+    ValidatedPreparation = Table.SelectRows(
+        ContractNumberPreparation,
+        each
+            let
+                issue = Record.FieldOrDefault(_, "UnmappedIssues", null),
+                contractRecordId = Record.FieldOrDefault(_, "NormalizedContractRecordId", null)
+            in
+                if not HasIssue(issue) then
+                    true
+                else
+                    error Error.Record(
+                        "Contract Number validation",
+                        "A Contract Number row is invalid or could not be matched to a Request. Review ContractNumberQA before loading Contract Numbers.",
+                        [ContractRecordId = contractRecordId, UnmappedIssues = issue]
+                    )
+    ),
     HelperColumns = {
         "NormalizedContractRecordId",
         "NormalizedRequestId",

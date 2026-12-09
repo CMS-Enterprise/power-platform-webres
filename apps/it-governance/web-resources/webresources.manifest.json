@@ -72,6 +72,10 @@
       "name": "new_newSystemWarning"
     },
     {
+      "file": "html/request-collaborators-helper.html",
+      "name": "new_request_collaborators_helper"
+    },
+    {
       "file": "html/request-helper.html"
     },
     {

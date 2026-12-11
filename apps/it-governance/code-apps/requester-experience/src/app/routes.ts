@@ -2,6 +2,7 @@ import { steps, type IntakeStep } from '../domain/intake';
 
 export type AppRoute =
   | { name: 'dashboard' }
+  | { name: 'request-type' }
   | { name: 'intake'; requestId: string; step: IntakeStep }
   | { name: 'confirmation'; requestId: string };
 
@@ -10,6 +11,10 @@ export function getCurrentRoute(): AppRoute {
     .replace(/^#\/?/, '')
     .split('/')
     .filter(Boolean);
+
+  if (segments[0] === 'start' && segments.length === 1) {
+    return { name: 'request-type' };
+  }
 
   if (segments[0] !== 'request' || !segments[1]) {
     return { name: 'dashboard' };
@@ -36,6 +41,10 @@ export function navigateTo(path: string) {
 
 export function navigateToDashboard() {
   navigateTo('');
+}
+
+export function navigateToRequestType() {
+  navigateTo('start');
 }
 
 export function navigateToIntake(requestId: string, step: IntakeStep) {

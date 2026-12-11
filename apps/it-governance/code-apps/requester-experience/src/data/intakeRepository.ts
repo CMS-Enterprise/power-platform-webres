@@ -9,11 +9,15 @@ import type {
   IntakeDraft,
   ContactDraft,
   FundingDraft,
-  DocumentDraft
+  DocumentDraft,
+  IntakeRequestType
 } from '../domain/intake';
 import { blankDraft } from '../domain/intake';
 import { requireData, requireSuccess } from './operationResult';
-import { governanceTeamsPresentChoices } from './choiceMappings';
+import {
+  governanceTeamsPresentChoices,
+  requestTypeChoices
+} from './choiceMappings';
 import { applyUserNames, type IntakeUser } from './userHydration';
 
 const client = getClient(dataSourcesInfo);
@@ -29,13 +33,6 @@ const requestMultiSelectFields = [
 const contactMultiSelectFields = ['cr69a_role'] as const;
 
 const yesNo = { yes: 971270000, no: 971270001 } as const;
-const requestTypes: Record<string, number> = {
-  new: 971270000,
-  change: 971270001,
-  recompete: 971270002,
-  shutdown: 100000001,
-  other: 100000002
-};
 const stages: Record<string, number> = {
   idea: 971270000,
   research: 971270001,
@@ -94,7 +91,10 @@ function toDraft(row: RequestRow): IntakeDraft {
     id: row.new_systemintakeid,
     name: String(row.new_name ?? ''),
     acronym: String(row.cr69a_projectacronym ?? ''),
-    requestType: reverse(requestTypes, row.cr69a_requesttype),
+    requestType: reverse(
+      requestTypeChoices,
+      row.cr69a_requesttype
+    ) as IntakeDraft['requestType'],
     requesterName: String(
       row.cr69a_requestername ?? row.easi_requesterlegacy ?? ''
     ),
@@ -211,7 +211,7 @@ export const intakeRepository = {
     );
     return requireData(result, 'Requests could not be loaded.').map(toDraft);
   },
-  async create() {
+  async create(requestType: IntakeRequestType) {
     const context = await getContext();
     const userId = context.user.systemUserId;
     if (!userId)
@@ -223,6 +223,7 @@ export const intakeRepository = {
       RequestRow
     >(REQUESTS, {
       new_name: 'Untitled IT Governance request',
+      cr69a_requesttype: requestTypeChoices[requestType],
       cr69a_status: 971270000,
       easi_requestformstate: 100000001,
       new_admingovernanceprocessstep: 971270006,
@@ -322,7 +323,9 @@ export const intakeRepository = {
     const payload = {
       new_name: d.name || 'Untitled IT Governance request',
       cr69a_projectacronym: d.acronym || undefined,
-      cr69a_requesttype: requestTypes[d.requestType],
+      cr69a_requesttype: d.requestType
+        ? requestTypeChoices[d.requestType]
+        : undefined,
       'cr69a_Requester@odata.bind': d.requesterId
         ? `/systemusers(${d.requesterId})`
         : undefined,

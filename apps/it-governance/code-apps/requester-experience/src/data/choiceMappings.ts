@@ -4,6 +4,14 @@ export const governanceTeamsPresentChoices = {
   no: 216640001
 } as const;
 
+export const requestTypeChoices = {
+  new: 971270000,
+  change: 971270001,
+  recompete: 971270002,
+  shutdown: 100000001,
+  other: 100000002
+} as const;
+
 export const additionalContactComponents = [
   [971270000, 'Center for Clinical Standards and Quality (CCSQ)'],
   [

@@ -9,14 +9,6 @@ import {
 } from '../../../components/form/FormControls';
 import type { IntakePageProps } from '../types';
 
-const requestTypeOptions = [
-  ['new', 'Add a new system or service'],
-  ['change', 'Major changes or upgrades to an existing system or service'],
-  ['recompete', 'Re-compete a contract without changes'],
-  ['shutdown', 'Shutdown'],
-  ['other', 'Other']
-] as const;
-
 const yesNoOptions = [
   ['yes', 'Yes'],
   ['no', 'No']
@@ -59,20 +51,6 @@ export function RequestDetailsPage({
           <DraftInput draft={draft} setDraft={setDraft} name="acronym" />
         </FormField>
       </div>
-
-      <FormField
-        id="requestType"
-        label="What type of request is this?"
-        required
-        error={errors.requestType}
-      >
-        <RadioGroup
-          draft={draft}
-          setDraft={setDraft}
-          name="requestType"
-          options={requestTypeOptions}
-        />
-      </FormField>
 
       <FormField
         id="businessNeed"

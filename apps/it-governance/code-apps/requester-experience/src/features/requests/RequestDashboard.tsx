@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { navigateToIntake } from '../../app/routes';
+import { navigateToIntake, navigateToRequestType } from '../../app/routes';
 import { intakeRepository } from '../../data/intakeRepository';
 import type { IntakeDraft } from '../../domain/intake';
 
@@ -11,7 +11,6 @@ function getErrorMessage(error: unknown, fallback: string) {
 export function RequestDashboard() {
   const [requests, setRequests] = useState<IntakeDraft[]>([]);
   const [loading, setLoading] = useState(true);
-  const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
 
   const loadRequests = useCallback(async () => {
@@ -53,20 +52,6 @@ export function RequestDashboard() {
     };
   }, []);
 
-  async function createRequest() {
-    setCreating(true);
-    setError('');
-
-    try {
-      const draft = await intakeRepository.create();
-      navigateToIntake(draft.id, 'contact');
-    } catch (createError) {
-      setError(getErrorMessage(createError, 'A request could not be created.'));
-    } finally {
-      setCreating(false);
-    }
-  }
-
   return (
     <main className="shell">
       <header className="request-dashboard-header">
@@ -101,9 +86,7 @@ export function RequestDashboard() {
           .
         </p>
 
-        <button onClick={() => void createRequest()} disabled={creating}>
-          {creating ? 'Creating…' : 'Start a new request'}
-        </button>
+        <button onClick={navigateToRequestType}>Start a new request</button>
       </header>
 
       {error && (

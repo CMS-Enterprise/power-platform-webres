@@ -3,13 +3,24 @@ import test from 'node:test';
 import {
   additionalContactComponents,
   additionalContactRoles,
-  governanceTeamsPresentChoices
+  governanceTeamsPresentChoices,
+  requestTypeChoices
 } from './choiceMappings.ts';
 
 test('governance team presence uses its dedicated Dataverse option values', () => {
   assert.deepEqual(governanceTeamsPresentChoices, {
     yes: 216640000,
     no: 216640001
+  });
+});
+
+test('request types use the Dataverse option values shown on the start screen', () => {
+  assert.deepEqual(requestTypeChoices, {
+    new: 971270000,
+    change: 971270001,
+    recompete: 971270002,
+    shutdown: 100000001,
+    other: 100000002
   });
 });
 

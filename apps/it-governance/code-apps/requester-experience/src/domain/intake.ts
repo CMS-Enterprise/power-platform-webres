@@ -7,6 +7,13 @@ export const steps = [
 ] as const;
 export type IntakeStep = (typeof steps)[number];
 
+export type IntakeRequestType =
+  | 'new'
+  | 'change'
+  | 'recompete'
+  | 'shutdown'
+  | 'other';
+
 export type ContactDraft = {
   id?: string;
   userId: string;
@@ -25,7 +32,7 @@ export type IntakeDraft = {
   id: string;
   name: string;
   acronym: string;
-  requestType: string;
+  requestType: IntakeRequestType | '';
   requesterName: string;
   requesterId: string;
   requesterComponent: string;

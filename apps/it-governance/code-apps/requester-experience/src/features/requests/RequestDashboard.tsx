@@ -69,15 +69,38 @@ export function RequestDashboard() {
 
   return (
     <main className="shell">
-      <header className="hero">
-        <div>
-          <p className="eyebrow">IT Governance</p>
-          <h1>Your requests</h1>
-          <p>
-            Start a new IT Governance request or continue working on a saved
-            draft.
-          </p>
+      <header className="request-dashboard-header">
+        <h1>IT Governance requests</h1>
+        <p className="request-dashboard-lead">
+          Request new Life Cycle IDs for your systems, services, or other
+          contracts.
+        </p>
+
+        <div className="request-help-box">
+          <p>You can make a request to:</p>
+          <ul>
+            <li>add a new system or service</li>
+            <li>make major changes or updates</li>
+            <li>re-compete a contract</li>
+          </ul>
         </div>
+
+        <p>
+          If you are looking for help with Enterprise Architecture or the
+          Navigator program, please get in touch with them directly at:{' '}
+          <a href="mailto:EnterpriseArchitecture@cms.hhs.gov">
+            EnterpriseArchitecture@cms.hhs.gov
+          </a>
+          .
+        </p>
+        <p>
+          For all other questions, you can reach the CMS IT Governance team at:{' '}
+          <a href="mailto:IT_Governance@cms.hhs.gov">
+            IT_Governance@cms.hhs.gov
+          </a>
+          .
+        </p>
+
         <button onClick={() => void createRequest()} disabled={creating}>
           {creating ? 'Creating…' : 'Start a new request'}
         </button>
@@ -102,54 +125,72 @@ export function RequestDashboard() {
         </div>
       )}
 
-      {!loading && requests.length === 0 && (
-        <section className="empty">
-          <h2>You don’t have any requests yet</h2>
-          <p>
-            Start a request to tell the Governance Team about your project or
-            idea.
-          </p>
-        </section>
-      )}
-
-      {!loading && requests.length > 0 && (
-        <section>
-          <h2 className="section-title">Your IT Governance requests</h2>
-          <div className="cards">
-            {requests.map(request => (
-              <RequestCard request={request} key={request.id} />
-            ))}
-          </div>
+      {!loading && (
+        <section className="request-list">
+          <h2>My IT governance requests</h2>
+          {requests.length === 0 ? (
+            <div className="empty">
+              <h3>You don’t have any requests yet</h3>
+              <p>
+                Start a request to tell the Governance Team about your project
+                or idea.
+              </p>
+            </div>
+          ) : (
+            <RequestTable requests={requests} />
+          )}
         </section>
       )}
     </main>
   );
 }
 
-function RequestCard({ request }: { request: IntakeDraft }) {
+function RequestTable({ requests }: { requests: IntakeDraft[] }) {
+  return (
+    <div className="request-table-wrapper">
+      <table className="request-table">
+        <thead>
+          <tr>
+            <th scope="col">Submission date</th>
+            <th scope="col">Request name</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {requests.map(request => (
+            <RequestTableRow request={request} key={request.id} />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function RequestTableRow({ request }: { request: IntakeDraft }) {
   const isSubmitted = Boolean(request.submittedOn);
   const destination = isSubmitted ? 'review' : 'contact';
 
   return (
-    <article className="card">
-      <div>
-        <span className={`tag ${isSubmitted ? 'tag-submitted' : ''}`}>
-          {isSubmitted ? 'Submitted' : 'Draft'}
-        </span>
-        <h3>{request.name || 'Untitled request'}</h3>
-        <p>
-          Last updated{' '}
-          {request.modifiedOn
-            ? new Date(request.modifiedOn).toLocaleDateString()
-            : 'recently'}
-        </p>
-      </div>
-      <button
-        className="button-secondary"
-        onClick={() => navigateToIntake(request.id, destination)}
-      >
-        {isSubmitted ? 'View request' : 'Continue request'}
-      </button>
-    </article>
+    <tr>
+      <td data-label="Submission date">
+        {request.submittedOn
+          ? new Date(request.submittedOn).toLocaleDateString()
+          : 'Not submitted'}
+      </td>
+      <td data-label="Request name">
+        <button
+          type="button"
+          className="request-name-link"
+          onClick={() => navigateToIntake(request.id, destination)}
+        >
+          {request.name || 'Untitled request'}
+        </button>
+      </td>
+      <td data-label="Status">
+        {isSubmitted
+          ? 'Intake Request submitted'
+          : 'Intake Request in progress'}
+      </td>
+    </tr>
   );
 }

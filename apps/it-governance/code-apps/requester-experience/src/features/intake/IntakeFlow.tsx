@@ -226,59 +226,48 @@ export function IntakeFlow({ requestId, step }: IntakeFlowProps) {
   const readOnly = !isEditable(draft);
 
   return (
-    <>
-      <header className="app-header">
-        <button className="brand" onClick={navigateToDashboard}>
-          EASi <span>IT Governance</span>
-        </button>
-      </header>
-      <div className="layout">
-        <IntakeNavigation currentStep={step} navigate={navigate} />
-        <main className="form-main">
-          {readOnly && (
-            <div className="alert alert-info">
-              This request has been submitted and is read-only.
-            </div>
-          )}
-          {error && (
-            <div className="alert alert-error" role="alert">
-              <h2>Your changes weren’t saved</h2>
-              <p>{error}</p>
-            </div>
-          )}
-          <ErrorSummary errors={errors} />
+    <div className="layout">
+      <IntakeNavigation currentStep={step} navigate={navigate} />
+      <main className="form-main">
+        {readOnly && (
+          <div className="alert alert-info">
+            This request has been submitted and is read-only.
+          </div>
+        )}
+        {error && (
+          <div className="alert alert-error" role="alert">
+            <h2>Your changes weren’t saved</h2>
+            <p>{error}</p>
+          </div>
+        )}
+        <ErrorSummary errors={errors} />
 
-          <fieldset disabled={readOnly || busy} className="page-fieldset">
-            <IntakePage
-              draft={draft}
-              setDraft={setDraft}
-              errors={errors}
-              step={step}
-              busy={busy}
-              uploadDocument={file => void uploadDocument(file)}
-              removeDocument={documentId => void removeDocument(documentId)}
-            />
-          </fieldset>
+        <fieldset disabled={readOnly || busy} className="page-fieldset">
+          <IntakePage
+            draft={draft}
+            setDraft={setDraft}
+            errors={errors}
+            step={step}
+            busy={busy}
+            uploadDocument={file => void uploadDocument(file)}
+            removeDocument={documentId => void removeDocument(documentId)}
+          />
+        </fieldset>
 
-          {step === 'review' ? (
-            <ReviewPage
-              draft={draft}
-              busy={busy}
-              submit={() => void submit()}
-            />
-          ) : (
-            <PageActions
-              busy={busy}
-              readOnly={readOnly}
-              step={step}
-              currentStepIndex={currentStepIndex}
-              navigate={navigate}
-              save={save}
-            />
-          )}
-        </main>
-      </div>
-    </>
+        {step === 'review' ? (
+          <ReviewPage draft={draft} busy={busy} submit={() => void submit()} />
+        ) : (
+          <PageActions
+            busy={busy}
+            readOnly={readOnly}
+            step={step}
+            currentStepIndex={currentStepIndex}
+            navigate={navigate}
+            save={save}
+          />
+        )}
+      </main>
+    </div>
   );
 }
 

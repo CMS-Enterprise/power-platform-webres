@@ -240,12 +240,6 @@ fieldset:disabled {
   font-weight: 900;
   text-decoration: none;
 }
-.brand span {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--muted);
-  margin-left: 12px;
-}
 .layout {
   display: grid;
   grid-template-columns: 280px minmax(0, 820px);

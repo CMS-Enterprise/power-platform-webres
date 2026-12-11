@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { getCurrentRoute } from './app/routes';
+import { AppHeader } from './components/AppHeader';
 import { Confirmation } from './features/intake/Confirmation';
 import { IntakeFlow } from './features/intake/IntakeFlow';
 import { RequestDashboard } from './features/requests/RequestDashboard';
@@ -22,15 +23,21 @@ function App() {
 
   const route = getCurrentRoute();
 
-  if (route.name === 'confirmation') {
-    return <Confirmation />;
-  }
+  const page =
+    route.name === 'confirmation' ? (
+      <Confirmation />
+    ) : route.name === 'intake' ? (
+      <IntakeFlow requestId={route.requestId} step={route.step} />
+    ) : (
+      <RequestDashboard />
+    );
 
-  if (route.name === 'intake') {
-    return <IntakeFlow requestId={route.requestId} step={route.step} />;
-  }
-
-  return <RequestDashboard />;
+  return (
+    <>
+      <AppHeader />
+      {page}
+    </>
+  );
 }
 
 export default App;

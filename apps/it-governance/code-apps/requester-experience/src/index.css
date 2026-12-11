@@ -1,0 +1,65 @@
+:root {
+  font-family:
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  color: #1b1b1b;
+  background: #f7f9fa;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+.repeat-contact {
+  margin: 16px 0;
+  padding: 20px;
+  background: #f5f5f5;
+}
+.lookup {
+  display: flex;
+  gap: 8px;
+}
+.lookup input {
+  flex: 1;
+}
+.lookup-results {
+  max-width: 600px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid #a9aeb1;
+  background: #fff;
+}
+.lookup-results li + li {
+  border-top: 1px solid #dfe1e2;
+}
+.lookup-results button {
+  display: block;
+  width: 100%;
+  border-radius: 0;
+  background: #fff;
+  color: #1b1b1b;
+  text-align: left;
+}
+.lookup-results button:hover {
+  background: #e7f6f8;
+  color: #1b1b1b;
+}
+.lookup-results small {
+  display: block;
+  color: #565c65;
+  font-weight: 400;
+}

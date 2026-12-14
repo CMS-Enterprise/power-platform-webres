@@ -4,6 +4,8 @@ import { getCurrentRoute } from './app/routes';
 import { AppHeader } from './components/AppHeader';
 import { Confirmation } from './features/intake/Confirmation';
 import { IntakeFlow } from './features/intake/IntakeFlow';
+import { GovernanceOverview } from './features/requests/GovernanceOverview';
+import { LinkedSystems } from './features/requests/LinkedSystems';
 import { RequestDashboard } from './features/requests/RequestDashboard';
 import { RequestTypeSelection } from './features/requests/RequestTypeSelection';
 
@@ -27,8 +29,12 @@ function App() {
   const page =
     route.name === 'confirmation' ? (
       <Confirmation />
+    ) : route.name === 'governance-overview' ? (
+      <GovernanceOverview requestId={route.requestId} />
+    ) : route.name === 'linked-systems' ? (
+      <LinkedSystems requestId={route.requestId} />
     ) : route.name === 'request-type' ? (
-      <RequestTypeSelection />
+      <RequestTypeSelection requestId={route.requestId} />
     ) : route.name === 'intake' ? (
       <IntakeFlow requestId={route.requestId} step={route.step} />
     ) : (

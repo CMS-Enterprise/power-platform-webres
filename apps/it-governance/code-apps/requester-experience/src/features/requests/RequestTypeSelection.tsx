@@ -1,6 +1,10 @@
 import { useState } from 'react';
 
-import { navigateToDashboard, navigateToIntake } from '../../app/routes';
+import {
+  navigateToDashboard,
+  navigateToGovernanceOverview,
+  navigateToLinkedSystems
+} from '../../app/routes';
 import { intakeRepository } from '../../data/intakeRepository';
 import type { IntakeRequestType } from '../../domain/intake';
 
@@ -56,7 +60,11 @@ function getErrorMessage(error: unknown) {
     : 'The request could not be created.';
 }
 
-export function RequestTypeSelection() {
+type RequestTypeSelectionProps = {
+  requestId?: string;
+};
+
+export function RequestTypeSelection({ requestId }: RequestTypeSelectionProps) {
   const [creatingType, setCreatingType] = useState<IntakeRequestType | null>(
     null
   );
@@ -67,8 +75,17 @@ export function RequestTypeSelection() {
     setError('');
 
     try {
-      const draft = await intakeRepository.create(requestType);
-      navigateToIntake(draft.id, 'contact');
+      const id = requestId ?? (await intakeRepository.create(requestType)).id;
+
+      if (requestId) {
+        await intakeRepository.updateRequestType(requestId, requestType);
+      }
+
+      if (requestType === 'new') {
+        navigateToGovernanceOverview(id);
+      } else {
+        navigateToLinkedSystems(id);
+      }
     } catch (createError) {
       setError(getErrorMessage(createError));
       setCreatingType(null);
@@ -80,8 +97,18 @@ export function RequestTypeSelection() {
       <h1>Start an IT Governance request</h1>
       <p className="request-type-lead">What is this request for?</p>
 
-      <button className="back-link" onClick={navigateToDashboard}>
-        ← Go back without starting a request
+      <button
+        className="back-link"
+        onClick={() =>
+          requestId
+            ? navigateToGovernanceOverview(requestId)
+            : navigateToDashboard()
+        }
+      >
+        ←{' '}
+        {requestId
+          ? 'Go back without changing the request type'
+          : 'Go back without starting a request'}
       </button>
 
       {error && (

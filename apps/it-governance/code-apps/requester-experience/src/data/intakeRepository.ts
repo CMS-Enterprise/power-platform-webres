@@ -238,6 +238,14 @@ export const intakeRepository = {
       context.user.fullName ?? context.user.userPrincipalName ?? '';
     return draft;
   },
+  async updateRequestType(id: string, requestType: IntakeRequestType) {
+    requireSuccess(
+      await client.updateRecordAsync(REQUESTS, id, {
+        cr69a_requesttype: requestTypeChoices[requestType]
+      }),
+      'The request type could not be updated.'
+    );
+  },
   async get(id: string) {
     const result = await client.retrieveRecordAsync<RequestRow>(REQUESTS, id);
     const requestRow = requireData(

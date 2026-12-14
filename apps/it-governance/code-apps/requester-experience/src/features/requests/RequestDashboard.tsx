@@ -86,7 +86,9 @@ export function RequestDashboard() {
           .
         </p>
 
-        <button onClick={navigateToRequestType}>Start a new request</button>
+        <button onClick={() => navigateToRequestType()}>
+          Start a new request
+        </button>
       </header>
 
       {error && (

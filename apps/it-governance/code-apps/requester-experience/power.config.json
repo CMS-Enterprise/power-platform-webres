@@ -38,6 +38,16 @@
           "entitySetName": "systemusers",
           "logicalName": "systemuser",
           "isHidden": false
+        },
+        "systemlinks": {
+          "entitySetName": "new_systemlinks",
+          "logicalName": "new_systemlink",
+          "isHidden": false
+        },
+        "cedarsystems": {
+          "entitySetName": "new_cedarsystems",
+          "logicalName": "new_cedarsystem",
+          "isHidden": false
         }
       },
       "environmentVariableName": ""

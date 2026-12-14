@@ -5,6 +5,34 @@
  */
 
 export const dataSourcesInfo = {
+  "cr69a_additionalcontacts": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "cr69a_additionalcontactid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "cr69a_documents": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "cr69a_documentid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "cr69a_fundingsourceses": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "cr69a_fundingsourcesid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "new_cedarsystems": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "new_cedarsystemid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
   "new_systemintakes": {
     "tableId": "",
     "version": "",
@@ -12,16 +40,18 @@ export const dataSourcesInfo = {
     "dataSourceType": "Dataverse",
     "apis": {}
   },
-  "cr69a_additionalcontacts": {
-    "tableId": "", "version": "", "primaryKey": "cr69a_additionalcontactid", "dataSourceType": "Dataverse", "apis": {}
-  },
-  "cr69a_fundingsourceses": {
-    "tableId": "", "version": "", "primaryKey": "cr69a_fundingsourcesid", "dataSourceType": "Dataverse", "apis": {}
-  },
-  "cr69a_documents": {
-    "tableId": "", "version": "", "primaryKey": "cr69a_documentid", "dataSourceType": "Dataverse", "apis": {}
+  "new_systemlinks": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "new_systemlinkid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
   },
   "systemusers": {
-    "tableId": "", "version": "", "primaryKey": "systemuserid", "dataSourceType": "Dataverse", "apis": {}
+    "tableId": "",
+    "version": "",
+    "primaryKey": "systemuserid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
   }
 };

@@ -2,7 +2,9 @@ import { steps, type IntakeStep } from '../domain/intake';
 
 export type AppRoute =
   | { name: 'dashboard' }
-  | { name: 'request-type' }
+  | { name: 'request-type'; requestId?: string }
+  | { name: 'governance-overview'; requestId: string }
+  | { name: 'linked-systems'; requestId: string }
   | { name: 'intake'; requestId: string; step: IntakeStep }
   | { name: 'confirmation'; requestId: string };
 
@@ -18,6 +20,18 @@ export function getCurrentRoute(): AppRoute {
 
   if (segments[0] !== 'request' || !segments[1]) {
     return { name: 'dashboard' };
+  }
+
+  if (segments[2] === 'type') {
+    return { name: 'request-type', requestId: segments[1] };
+  }
+
+  if (segments[2] === 'overview') {
+    return { name: 'governance-overview', requestId: segments[1] };
+  }
+
+  if (segments[2] === 'systems') {
+    return { name: 'linked-systems', requestId: segments[1] };
   }
 
   if (segments[2] === 'confirmation') {
@@ -43,8 +57,16 @@ export function navigateToDashboard() {
   navigateTo('');
 }
 
-export function navigateToRequestType() {
-  navigateTo('start');
+export function navigateToRequestType(requestId?: string) {
+  navigateTo(requestId ? `request/${requestId}/type` : 'start');
+}
+
+export function navigateToGovernanceOverview(requestId: string) {
+  navigateTo(`request/${requestId}/overview`);
+}
+
+export function navigateToLinkedSystems(requestId: string) {
+  navigateTo(`request/${requestId}/systems`);
 }
 
 export function navigateToIntake(requestId: string, step: IntakeStep) {

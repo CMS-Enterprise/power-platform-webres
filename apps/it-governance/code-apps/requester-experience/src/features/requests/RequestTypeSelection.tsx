@@ -3,7 +3,8 @@ import { useState } from 'react';
 import {
   navigateToDashboard,
   navigateToGovernanceOverview,
-  navigateToLinkedSystems
+  navigateToLinkedSystems,
+  navigateToTaskList
 } from '../../app/routes';
 import { intakeRepository } from '../../data/intakeRepository';
 import type { IntakeRequestType } from '../../domain/intake';
@@ -79,6 +80,8 @@ export function RequestTypeSelection({ requestId }: RequestTypeSelectionProps) {
 
       if (requestId) {
         await intakeRepository.updateRequestType(requestId, requestType);
+        navigateToTaskList(requestId);
+        return;
       }
 
       if (requestType === 'new') {
@@ -101,7 +104,7 @@ export function RequestTypeSelection({ requestId }: RequestTypeSelectionProps) {
         className="back-link"
         onClick={() =>
           requestId
-            ? navigateToGovernanceOverview(requestId)
+            ? navigateToTaskList(requestId)
             : navigateToDashboard()
         }
       >

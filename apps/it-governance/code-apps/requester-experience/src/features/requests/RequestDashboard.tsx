@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { navigateToIntake, navigateToRequestType } from '../../app/routes';
+import { navigateToRequestType, navigateToTaskList } from '../../app/routes';
 import { intakeRepository } from '../../data/intakeRepository';
 import type { IntakeDraft } from '../../domain/intake';
 
@@ -153,7 +153,6 @@ function RequestTable({ requests }: { requests: IntakeDraft[] }) {
 
 function RequestTableRow({ request }: { request: IntakeDraft }) {
   const isSubmitted = Boolean(request.submittedOn);
-  const destination = isSubmitted ? 'review' : 'contact';
 
   return (
     <tr>
@@ -166,7 +165,7 @@ function RequestTableRow({ request }: { request: IntakeDraft }) {
         <button
           type="button"
           className="request-name-link"
-          onClick={() => navigateToIntake(request.id, destination)}
+          onClick={() => navigateToTaskList(request.id)}
         >
           {request.name || 'Untitled request'}
         </button>

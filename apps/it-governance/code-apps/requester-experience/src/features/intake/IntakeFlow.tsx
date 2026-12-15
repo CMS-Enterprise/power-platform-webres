@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import {
   navigateToConfirmation,
   navigateToDashboard,
-  navigateToIntake
+  navigateToIntake,
+  navigateToTaskList
 } from '../../app/routes';
 import { ErrorSummary } from '../../components/form/ErrorSummary';
 import type { FormErrors } from '../../components/form/FormControls';
@@ -227,7 +228,7 @@ export function IntakeFlow({ requestId, step }: IntakeFlowProps) {
 
   return (
     <div className="layout">
-      <IntakeNavigation currentStep={step} navigate={navigate} />
+      <IntakeNavigation currentStep={step} requestId={requestId} />
       <main className="form-main">
         {readOnly && (
           <div className="alert alert-info">
@@ -273,26 +274,30 @@ export function IntakeFlow({ requestId, step }: IntakeFlowProps) {
 
 type IntakeNavigationProps = {
   currentStep: IntakeStep;
-  navigate: (step: IntakeStep) => void;
+  requestId: string;
 };
 
-function IntakeNavigation({ currentStep, navigate }: IntakeNavigationProps) {
+function IntakeNavigation({ currentStep, requestId }: IntakeNavigationProps) {
+  const currentStepNumber = steps.indexOf(currentStep) + 1;
+
   return (
     <aside>
-      <button className="back-link" onClick={navigateToDashboard}>
-        ← Your requests
+      <button
+        className="back-link"
+        onClick={() => navigateToTaskList(requestId)}
+      >
+        ← Governance task list
       </button>
       <p className="step-label">Intake Request</p>
-      <ol>
-        {steps.map((step, index) => (
-          <li className={step === currentStep ? 'current' : ''} key={step}>
-            <button onClick={() => navigate(step)}>
-              <span>{index + 1}</span>
-              {intakeStepTitles[step]}
-            </button>
-          </li>
-        ))}
-      </ol>
+      <p className="intake-step-count">
+        Step {currentStepNumber} of {steps.length}
+      </p>
+      <p className="intake-step-title">{intakeStepTitles[currentStep]}</p>
+      <progress
+        aria-label={`Intake request: step ${currentStepNumber} of ${steps.length}`}
+        max={steps.length}
+        value={currentStepNumber}
+      />
     </aside>
   );
 }

@@ -1,6 +1,10 @@
-import { navigateToDashboard } from '../../app/routes';
+import { navigateToTaskList } from '../../app/routes';
 
-export function Confirmation() {
+type ConfirmationProps = {
+  requestId: string;
+};
+
+export function Confirmation({ requestId }: ConfirmationProps) {
   return (
     <main className="confirmation">
       <div className="check">✓</div>
@@ -10,7 +14,9 @@ export function Confirmation() {
         The Governance Team will review your request and contact you if they
         need more information.
       </p>
-      <button onClick={navigateToDashboard}>Return to your requests</button>
+      <button onClick={() => navigateToTaskList(requestId)}>
+        Return to your governance task list
+      </button>
     </main>
   );
 }

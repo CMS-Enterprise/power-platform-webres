@@ -5,6 +5,7 @@ export type AppRoute =
   | { name: 'request-type'; requestId?: string }
   | { name: 'governance-overview'; requestId: string }
   | { name: 'linked-systems'; requestId: string }
+  | { name: 'task-list'; requestId: string }
   | { name: 'intake'; requestId: string; step: IntakeStep }
   | { name: 'confirmation'; requestId: string };
 
@@ -32,6 +33,10 @@ export function getCurrentRoute(): AppRoute {
 
   if (segments[2] === 'systems') {
     return { name: 'linked-systems', requestId: segments[1] };
+  }
+
+  if (segments[2] === 'tasks') {
+    return { name: 'task-list', requestId: segments[1] };
   }
 
   if (segments[2] === 'confirmation') {
@@ -67,6 +72,10 @@ export function navigateToGovernanceOverview(requestId: string) {
 
 export function navigateToLinkedSystems(requestId: string) {
   navigateTo(`request/${requestId}/systems`);
+}
+
+export function navigateToTaskList(requestId: string) {
+  navigateTo(`request/${requestId}/tasks`);
 }
 
 export function navigateToIntake(requestId: string, step: IntakeStep) {

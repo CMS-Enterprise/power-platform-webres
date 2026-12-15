@@ -8,6 +8,7 @@ import { GovernanceOverview } from './features/requests/GovernanceOverview';
 import { LinkedSystems } from './features/requests/LinkedSystems';
 import { RequestDashboard } from './features/requests/RequestDashboard';
 import { RequestTypeSelection } from './features/requests/RequestTypeSelection';
+import { GovernanceTaskList } from './features/requests/GovernanceTaskList';
 
 import './App.css';
 
@@ -28,11 +29,13 @@ function App() {
 
   const page =
     route.name === 'confirmation' ? (
-      <Confirmation />
+      <Confirmation requestId={route.requestId} />
     ) : route.name === 'governance-overview' ? (
       <GovernanceOverview requestId={route.requestId} />
     ) : route.name === 'linked-systems' ? (
       <LinkedSystems requestId={route.requestId} />
+    ) : route.name === 'task-list' ? (
+      <GovernanceTaskList requestId={route.requestId} />
     ) : route.name === 'request-type' ? (
       <RequestTypeSelection requestId={route.requestId} />
     ) : route.name === 'intake' ? (

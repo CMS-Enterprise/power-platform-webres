@@ -3,8 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   navigateToDashboard,
   navigateToGovernanceOverview,
-  navigateToIntake,
-  navigateToRequestType
+  navigateToRequestType,
+  navigateToTaskList
 } from '../../app/routes';
 import { linkedSystemsRepository } from '../../data/linkedSystemsRepository';
 import type { IntakeRequestType } from '../../domain/intake';
@@ -483,7 +483,7 @@ export function LinkedSystems({ requestId }: LinkedSystemsProps) {
               Back
             </button>
             <button
-              onClick={() => navigateToIntake(requestId, 'contact')}
+              onClick={() => navigateToTaskList(requestId)}
               disabled={!canContinue || busy}
             >
               Continue

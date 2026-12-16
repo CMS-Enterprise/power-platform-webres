@@ -281,7 +281,7 @@ const TYPE_RULES = {
       GRT_MEETING_DATE_FIELD,
       GRB_REVIEW_MEETING_DATE_FIELD,
     ],
-    require: ["new_adminlead", "cr3ee_reason"],
+    require: ["new_adminlead"],
   },
 
   [ACTIVITY_TYPES.UpdateRequestDetails]: {
@@ -291,7 +291,7 @@ const TYPE_RULES = {
 
   [ACTIVITY_TYPES.ReassignRequester]: {
     show: ["new_newrequester", "cr3ee_reason"],
-    require: ["new_newrequester", "cr3ee_reason"],
+    require: ["new_newrequester"],
   },
 };
 

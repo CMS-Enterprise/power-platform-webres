@@ -5,6 +5,10 @@
   "defaultPublishAfterUpload": true,
   "resources": [
     {
+      "file": "html/additional-contacts-helper.html",
+      "name": "new_additional_contacts_helper"
+    },
+    {
       "file": "html/business-case-header.html",
       "name": "easi_BusinessCaseHeader"
     },
@@ -72,6 +76,10 @@
       "name": "new_newSystemWarning"
     },
     {
+      "file": "html/options-and-alternatives-helper.html",
+      "name": "new_options_and_alternatives_helper"
+    },
+    {
       "file": "html/request-helper.html"
     },
     {
@@ -101,6 +109,9 @@
     {
       "file": "html/why-does-the-governance-process-exist.html",
       "name": "new_whyDoesTheGovernanceProcessExist"
+    },
+    {
+      "file": "js/activity-logs/activityLogFieldHelp.js"
     },
     {
       "file": "js/activity-logs/activityLogMainForm.js",

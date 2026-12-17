@@ -25,6 +25,12 @@
       "This person may be contacted for follow-ups and to understand the state of the contract.",
     cr69a_collaborators:
       "Select all teams you have collaborated with and disclose the name of each person you worked with. This helps the Governance Team locate additional information about your request.",
+    new_protectedcmsdataused:
+      "Protected CMS data includes Personally Identifiable Information (PII), Protected Health Information (PHI), and other Controlled Unclassified Information (CUI), such as commercially sensitive or proprietary data. CMS-controlled information systems or environments are owned, operated, or formally authorized by CMS, with CMS responsible for security, access controls, continuous monitoring, and compliance with federal and agency policies. Examples include the Integrated Data Repository and Chronic Conditions Data Warehouse.",
+    cr3ee_currentannualspending:
+      "Enter the total estimated cost of this work if it is currently being performed (e.g., existing contract, FTE hours, or manual process). Enter $0 only if this is entirely new work that is not currently being done at CMS.",
+    cr3ee_plannedannualspendingoffirstyear:
+      "Enter the estimated total cost of this effort going forward, including all option years (e.g., total contract value per IGCE or estimated FTE hours).",
     new_businessoruserneed:
       "Include any legislative mandates or regulations that must be met, expected benefits from investing organizational resources, relevant deadlines, and the benefits of developing an IT solution for this need.",
     new_internalorexternalsupportneeded:

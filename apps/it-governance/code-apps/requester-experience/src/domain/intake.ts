@@ -111,7 +111,8 @@ export const blankDraft = (id = ''): IntakeDraft => ({
 });
 
 export const isEditable = (draft: IntakeDraft) =>
-  !draft.submittedOn || draft.formState === 100000002;
+  draft.formState === 100000002 ||
+  (draft.formState !== 100000003 && !draft.submittedOn);
 
 export function validateStep(
   step: IntakeStep,

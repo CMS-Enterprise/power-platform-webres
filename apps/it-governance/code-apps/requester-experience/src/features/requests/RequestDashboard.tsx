@@ -152,14 +152,17 @@ function RequestTable({ requests }: { requests: IntakeDraft[] }) {
 }
 
 function RequestTableRow({ request }: { request: IntakeDraft }) {
-  const isSubmitted = Boolean(request.submittedOn);
+  const isSubmitted =
+    request.formState === 100000003 || Boolean(request.submittedOn);
 
   return (
     <tr>
       <td data-label="Submission date">
         {request.submittedOn
           ? new Date(request.submittedOn).toLocaleDateString()
-          : 'Not submitted'}
+          : isSubmitted
+            ? 'Processing submission'
+            : 'Not submitted'}
       </td>
       <td data-label="Request name">
         <button

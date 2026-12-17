@@ -69,3 +69,12 @@ test('submitted requests are read-only unless edits were requested', () => {
   submitted.formState = 100000002;
   assert.equal(isEditable(submitted), true);
 });
+
+test('submitted form state is read-only while the submission flow sets the date', () => {
+  const submitted = {
+    ...validDraft(),
+    formState: 100000003
+  };
+
+  assert.equal(isEditable(submitted), false);
+});

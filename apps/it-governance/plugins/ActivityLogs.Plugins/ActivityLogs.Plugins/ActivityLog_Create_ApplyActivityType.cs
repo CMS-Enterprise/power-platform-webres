@@ -363,9 +363,6 @@ namespace SystemIntake.Plugins
             if (newRequester == null || newRequester.Id == Guid.Empty)
                 throw new InvalidPluginExecutionException("A new requester is required.");
 
-            if (string.IsNullOrWhiteSpace(activityLog.GetAttributeValue<string>("cr3ee_reason")))
-                throw new InvalidPluginExecutionException("A reason is required to reassign the requester.");
-
             const string activeUserMessage = "The selected requester must be an active user.";
             if (!string.Equals(newRequester.LogicalName, "systemuser", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidPluginExecutionException(activeUserMessage);

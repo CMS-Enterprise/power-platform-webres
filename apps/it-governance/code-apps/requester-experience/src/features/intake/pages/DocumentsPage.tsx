@@ -32,10 +32,12 @@ export function DocumentsPage({
         Upload any existing documentation that will help the Governance Team
         understand your request.
       </p>
-      <div className="upload-box">
-        <label className="button-secondary file-button">
+      <div className="upload-box" aria-busy={busy}>
+        <label
+          className={`button-secondary file-button${busy ? ' disabled' : ''}`}
+        >
           Choose files
-          <input type="file" hidden onChange={selectFile} />
+          <input type="file" hidden disabled={busy} onChange={selectFile} />
         </label>
         <span>
           {busy
@@ -61,6 +63,7 @@ export function DocumentsPage({
               <button
                 type="button"
                 className="button-link danger"
+                disabled={busy}
                 onClick={() => removeDocument(document.id)}
               >
                 Remove

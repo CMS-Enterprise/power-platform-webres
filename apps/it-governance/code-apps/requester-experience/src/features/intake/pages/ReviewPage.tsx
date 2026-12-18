@@ -23,6 +23,7 @@ const reviewSteps: IntakeStep[] = [
 export function ReviewPage({ draft, busy, submit }: ReviewPageProps) {
   const errors = validateAll(draft);
   const hasErrors = Object.keys(errors).length > 0;
+  const editable = isEditable(draft);
 
   return (
     <>
@@ -51,7 +52,7 @@ export function ReviewPage({ draft, busy, submit }: ReviewPageProps) {
               className="button-link"
               onClick={() => navigateToIntake(draft.id, step)}
             >
-              Edit
+              {editable ? 'Edit' : 'View'}
             </button>
           </div>
           <ReviewSectionContent draft={draft} step={step} />
@@ -60,7 +61,7 @@ export function ReviewPage({ draft, busy, submit }: ReviewPageProps) {
 
       <button
         className="button-large"
-        disabled={busy || hasErrors || !isEditable(draft)}
+        disabled={busy || hasErrors || !editable}
         onClick={submit}
       >
         {busy ? 'Submitting…' : 'Submit Intake Request'}

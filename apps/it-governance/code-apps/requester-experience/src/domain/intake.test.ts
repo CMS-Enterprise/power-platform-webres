@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { blankDraft, isEditable, validateAll, validateStep } from './intake.ts';
+import {
+  blankDraft,
+  formStateAfterSave,
+  isEditable,
+  validateAll,
+  validateStep
+} from './intake.ts';
 
 const validDraft = () => ({
   ...blankDraft('request-id'),
@@ -77,4 +83,10 @@ test('submitted form state is read-only while the submission flow sets the date'
   };
 
   assert.equal(isEditable(submitted), false);
+});
+
+test('page saves preserve edits requested until the request is resubmitted', () => {
+  assert.equal(formStateAfterSave(100000002), 100000002);
+  assert.equal(formStateAfterSave(100000000), 100000001);
+  assert.equal(formStateAfterSave(100000001), 100000001);
 });

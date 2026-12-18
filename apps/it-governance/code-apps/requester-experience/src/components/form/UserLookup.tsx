@@ -18,6 +18,7 @@ type UserLookupProps = {
   required?: boolean;
   error?: string;
   onSelect: (user: UserSearchResult) => void;
+  onClear: (query: string) => void;
 };
 
 export function UserLookup({
@@ -27,17 +28,27 @@ export function UserLookup({
   userId,
   required = false,
   error,
-  onSelect
+  onSelect,
+  onClear
 }: UserLookupProps) {
   const [query, setQuery] = useState(value);
   const [results, setResults] = useState<UserSearchResult[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState('');
 
   async function search() {
     setSearching(true);
+    setSearchError('');
 
     try {
       setResults(await intakeRepository.searchUsers(query));
+    } catch (searchFailure) {
+      setResults([]);
+      setSearchError(
+        searchFailure instanceof Error
+          ? searchFailure.message
+          : 'Users could not be searched.'
+      );
     } finally {
       setSearching(false);
     }
@@ -58,6 +69,8 @@ export function UserLookup({
           onChange={event => {
             setQuery(event.target.value);
             setResults([]);
+            setSearchError('');
+            if (userId) onClear(event.target.value);
           }}
           onKeyDown={event => {
             if (event.key === 'Enter') {
@@ -80,6 +93,11 @@ export function UserLookup({
           ? 'User selected. Search again to change this person.'
           : 'Enter at least two characters, then select a Dataverse user.'}
       </div>
+      {searchError && (
+        <div className="error-text" role="alert">
+          {searchError}
+        </div>
+      )}
       {results.length > 0 && (
         <ul className="lookup-results">
           {results.map(user => (

@@ -12,7 +12,7 @@ import type {
   DocumentDraft,
   IntakeRequestType
 } from '../domain/intake';
-import { blankDraft } from '../domain/intake';
+import { blankDraft, formStateAfterSave } from '../domain/intake';
 import { requireData, requireSuccess } from './operationResult';
 import {
   governanceTeamsPresentChoices,
@@ -377,7 +377,10 @@ export const intakeRepository = {
       cr3ee_itpercentageofy1annualspending: numberOrUndefined(
         d.plannedItPercent
       ),
-      easi_requestformstate: 100000001
+      // An edit request remains active across page saves. Moving it back to In
+      // Progress while the original submitted date remains populated would
+      // make the request read-only after a refresh.
+      easi_requestformstate: formStateAfterSave(d.formState)
     };
     const result = await client.updateRecordAsync(
       REQUESTS,
@@ -461,17 +464,23 @@ export const intakeRepository = {
       'The document record could not be created.'
     );
     const id = String(created.cr69a_documentid);
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    requireSuccess(
-      await client.uploadFileToRecord(
-        DOCUMENTS,
-        id,
-        'cr69a_file',
-        file.name,
-        bytes
-      ),
-      'The document file could not be uploaded.'
-    );
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      requireSuccess(
+        await client.uploadFileToRecord(
+          DOCUMENTS,
+          id,
+          'cr69a_file',
+          file.name,
+          bytes
+        ),
+        'The document file could not be uploaded.'
+      );
+    } catch (uploadError) {
+      // Avoid leaving an empty related record when the file transfer fails.
+      await client.deleteRecordAsync(DOCUMENTS, id);
+      throw uploadError;
+    }
     return { id, name: file.name };
   },
   async deleteDocument(id: string) {

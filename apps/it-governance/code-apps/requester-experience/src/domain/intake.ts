@@ -110,6 +110,9 @@ export const blankDraft = (id = ''): IntakeDraft => ({
   formState: 100000000
 });
 
+export const formStateAfterSave = (formState: number) =>
+  formState === 100000002 ? 100000002 : 100000001;
+
 export const isEditable = (draft: IntakeDraft) =>
   draft.formState === 100000002 ||
   (draft.formState !== 100000003 && !draft.submittedOn);

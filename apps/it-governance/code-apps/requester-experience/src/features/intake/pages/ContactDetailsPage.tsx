@@ -123,6 +123,13 @@ export function ContactDetailsPage({
             userId={draft[config.idKey]}
             error={errors[config.idKey]}
             onSelect={user => selectPrimaryContact(config, user)}
+            onClear={query =>
+              setDraft({
+                ...draft,
+                [config.idKey]: '',
+                [config.nameKey]: query
+              })
+            }
           />
           <FormField
             id={config.componentKey}
@@ -200,6 +207,9 @@ export function ContactDetailsPage({
                 userId: user.systemuserid,
                 name: user.fullname ?? ''
               })
+            }
+            onClear={query =>
+              updateAdditionalContact(index, { userId: '', name: query })
             }
           />
           <FormField

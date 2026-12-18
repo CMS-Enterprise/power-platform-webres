@@ -2,13 +2,33 @@ import { useEffect, useState } from 'react';
 
 import {
   navigateToDashboard,
+  navigateToBusinessCase,
+  navigateToDecision,
+  navigateToFeedback,
+  navigateToFinalBusinessCase,
+  navigateToGrtPreparation,
+  navigateToGrbPreparation,
   navigateToIntake,
   navigateToLinkedSystems,
   navigateToRequestType
 } from '../../app/routes';
 import { intakeRepository } from '../../data/intakeRepository';
+import { feedbackRepository } from '../../data/feedbackRepository';
+import { governanceWorkflowRepository } from '../../data/governanceWorkflowRepository';
 import { linkedSystemsRepository } from '../../data/linkedSystemsRepository';
 import { blankDraft, type IntakeDraft } from '../../domain/intake';
+import { hasIntakeFeedback, type RequestFeedbackItem } from '../../domain/feedback';
+import {
+  getDraftBusinessCaseState,
+  getDecisionState,
+  getFinalBusinessCaseState,
+  getGrtMeetingState,
+  getGrbReviewState,
+  getInitialReviewState,
+  governanceSteps,
+  workflowTaskLabels,
+  type GovernanceWorkflowSummary
+} from '../../domain/governanceWorkflow';
 import {
   getIntakeTaskViewModel,
   getRequestTypeLabel
@@ -21,6 +41,13 @@ type GovernanceTaskListProps = {
 type LinkedSystemsSummary = {
   names: string[];
   doesNotSupportSystems: boolean;
+};
+
+const blankWorkflow: GovernanceWorkflowSummary = {
+  processStep: governanceSteps.draft,
+  draftBusinessCaseState: 100000000,
+  finalBusinessCaseState: 100000000,
+  readyForReview: false
 };
 
 const futureTasks = [
@@ -77,6 +104,8 @@ export function GovernanceTaskList({ requestId }: GovernanceTaskListProps) {
     doesNotSupportSystems: false
   });
   const [loading, setLoading] = useState(true);
+  const [feedback, setFeedback] = useState<RequestFeedbackItem[]>([]);
+  const [workflow, setWorkflow] = useState(blankWorkflow);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -84,10 +113,13 @@ export function GovernanceTaskList({ requestId }: GovernanceTaskListProps) {
 
     async function loadTaskList() {
       try {
-        const [loadedDraft, linkedSystemData] = await Promise.all([
-          intakeRepository.get(requestId),
-          linkedSystemsRepository.load(requestId)
-        ]);
+        const [loadedDraft, linkedSystemData, feedbackData, workflowData] =
+          await Promise.all([
+            intakeRepository.get(requestId),
+            linkedSystemsRepository.load(requestId),
+            feedbackRepository.listForRequest(requestId),
+            governanceWorkflowRepository.get(requestId)
+          ]);
 
         if (!active) return;
 
@@ -96,6 +128,8 @@ export function GovernanceTaskList({ requestId }: GovernanceTaskListProps) {
           names: linkedSystemData.systems.map(system => system.systemName),
           doesNotSupportSystems: linkedSystemData.doesNotSupportSystems
         });
+        setFeedback(feedbackData);
+        setWorkflow(workflowData);
       } catch (loadError) {
         if (active) {
           setError(
@@ -137,6 +171,15 @@ export function GovernanceTaskList({ requestId }: GovernanceTaskListProps) {
   }
 
   const intakeTask = getIntakeTaskViewModel(draft);
+  const showIntakeFeedback = hasIntakeFeedback(feedback);
+  const initialReviewState = showIntakeFeedback
+    ? 'completed'
+    : getInitialReviewState(workflow);
+  const draftBusinessCaseState = getDraftBusinessCaseState(workflow);
+  const grtMeetingState = getGrtMeetingState(workflow);
+  const finalBusinessCaseState = getFinalBusinessCaseState(workflow);
+  const grbReviewState = getGrbReviewState(workflow);
+  const decisionState = getDecisionState(workflow);
 
   return (
     <main className="shell task-list-page">
@@ -182,6 +225,14 @@ export function GovernanceTaskList({ requestId }: GovernanceTaskListProps) {
                 <div className="alert alert-warning" role="status">
                   The Governance Team has requested edits to your initial request
                   form. Make the requested changes and resubmit your form.
+                  {showIntakeFeedback && (
+                    <button
+                      className="button-link alert-link"
+                      onClick={() => navigateToFeedback(requestId)}
+                    >
+                      View requested edits
+                    </button>
+                  )}
                 </div>
               )}
               <button
@@ -193,15 +244,160 @@ export function GovernanceTaskList({ requestId }: GovernanceTaskListProps) {
               </button>
             </li>
 
-            {futureTasks.map(task => (
-              <li className="governance-task governance-task-disabled" key={task.title}>
+            {futureTasks.map((task, index) => {
+              const isInitialReview = index === 0;
+              const isDraftBusinessCase = index === 1;
+              const isGrtMeeting = index === 2;
+              const isFinalBusinessCase = index === 3;
+              const isGrbReview = index === 4;
+              const isDecision = index === 5;
+              const taskState = isInitialReview
+                ? initialReviewState
+                : isDraftBusinessCase
+                  ? draftBusinessCaseState
+                  : isGrtMeeting
+                    ? grtMeetingState
+                    : isFinalBusinessCase
+                      ? finalBusinessCaseState
+                      : isGrbReview
+                        ? grbReviewState
+                        : isDecision
+                          ? decisionState
+                          : 'cannot-start';
+              const taskStarted = taskState !== 'cannot-start';
+              const status = workflowTaskLabels[taskState];
+
+              return (
+              <li
+                className={`governance-task ${
+                  taskStarted
+                    ? 'governance-task-active'
+                    : 'governance-task-disabled'
+                }`}
+                key={task.title}
+              >
                 <div className="governance-task-heading">
                   <h3>{task.title}</h3>
-                  <strong className="task-status">Cannot start yet</strong>
+                  <strong className="task-status">{status}</strong>
                 </div>
                 <p>{task.description}</p>
+                {isInitialReview && showIntakeFeedback && (
+                  <button
+                    className="button-link"
+                    onClick={() => navigateToFeedback(requestId)}
+                  >
+                    View requested edits
+                  </button>
+                )}
+                {isDraftBusinessCase &&
+                  ['ready', 'in-progress', 'edits-requested'].includes(
+                    taskState
+                  ) && (
+                    <button
+                      onClick={() => navigateToBusinessCase(requestId)}
+                    >
+                      {taskState === 'ready'
+                        ? 'Start'
+                        : taskState === 'edits-requested'
+                          ? 'Edit form'
+                          : 'Continue'}
+                    </button>
+                  )}
+                {isDraftBusinessCase &&
+                  ['submitted', 'completed'].includes(taskState) && (
+                    <button
+                      className="button-link"
+                      onClick={() =>
+                        navigateToBusinessCase(requestId, 'review')
+                      }
+                    >
+                      View submitted Draft Business Case
+                    </button>
+                  )}
+                {isGrtMeeting && workflow.grtMeetingDate && (
+                  <div className="alert alert-info" role="status">
+                    {taskState === 'scheduled'
+                      ? 'GRT meeting scheduled for '
+                      : 'You attended the GRT meeting on '}
+                    {formatDate(workflow.grtMeetingDate)}.
+                  </div>
+                )}
+                {isGrtMeeting && (
+                  <button
+                    className={
+                      taskState === 'ready' || taskState === 'scheduled'
+                        ? undefined
+                        : 'button-link'
+                    }
+                    onClick={() => navigateToGrtPreparation(requestId)}
+                  >
+                    Prepare for the GRT meeting
+                  </button>
+                )}
+                {isFinalBusinessCase &&
+                  ['ready', 'in-progress', 'edits-requested'].includes(
+                    taskState
+                  ) && (
+                    <button
+                      onClick={() => navigateToFinalBusinessCase(requestId)}
+                    >
+                      {taskState === 'ready'
+                        ? 'Start'
+                        : taskState === 'edits-requested'
+                          ? 'Edit form'
+                          : 'Continue'}
+                    </button>
+                  )}
+                {isFinalBusinessCase &&
+                  ['submitted', 'completed'].includes(taskState) && (
+                    <button
+                      className="button-link"
+                      onClick={() =>
+                        navigateToFinalBusinessCase(requestId, 'review')
+                      }
+                    >
+                      View submitted Final Business Case
+                    </button>
+                  )}
+                {isGrbReview && workflow.grbReviewType && (
+                  <p>
+                    <strong>Review type:</strong>{' '}
+                    {workflow.grbReviewType === 'standard'
+                      ? 'Standard GRB meeting'
+                      : 'Asynchronous review'}
+                  </p>
+                )}
+                {isGrbReview && workflow.grbReviewDate && (
+                  <div className="alert alert-info" role="status">
+                    {taskState === 'scheduled'
+                      ? 'GRB review scheduled for '
+                      : 'GRB review completed on '}
+                    {formatDate(workflow.grbReviewDate)}.
+                  </div>
+                )}
+                {isGrbReview && (
+                  <button
+                    className={
+                      taskState === 'ready' || taskState === 'scheduled'
+                        ? undefined
+                        : 'button-link'
+                    }
+                    onClick={() => navigateToGrbPreparation(requestId)}
+                  >
+                    Prepare for the GRB review
+                  </button>
+                )}
+                {isDecision && workflow.decision && (
+                  <button
+                    className="button-link"
+                    onClick={() => navigateToDecision(requestId)}
+                  >
+                    Read the decision
+                  </button>
+                )}
               </li>
-            ))}
+              );
+            })}
           </ol>
         </section>
 

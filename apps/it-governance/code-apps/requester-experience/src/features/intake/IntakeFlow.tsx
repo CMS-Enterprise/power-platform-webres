@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   navigateToConfirmation,
   navigateToDashboard,
+  navigateToFeedback,
   navigateToIntake,
   navigateToTaskList
 } from '../../app/routes';
@@ -233,6 +234,21 @@ export function IntakeFlow({ requestId, step }: IntakeFlowProps) {
         {readOnly && (
           <div className="alert alert-info">
             This request has been submitted and is read-only.
+          </div>
+        )}
+        {draft.formState === 100000002 && (
+          <div className="alert alert-warning" role="status">
+            <strong>The Governance Team requested changes.</strong>
+            <span>
+              Review their feedback, update the Intake Request, and resubmit it
+              when you’re ready.
+            </span>
+            <button
+              className="button-link alert-link"
+              onClick={() => navigateToFeedback(requestId)}
+            >
+              View requested edits
+            </button>
           </div>
         )}
         {error && (

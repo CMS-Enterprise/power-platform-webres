@@ -5,6 +5,27 @@
  */
 
 export const dataSourcesInfo = {
+  "cr69a_lifecycleidses": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "cr69a_lifecycleidsid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "cr69a_businesscasesolutions": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "cr69a_businesscasesolutionid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "cr69a_editrequests": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "cr69a_editrequestid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
   "cr69a_additionalcontacts": {
     "tableId": "",
     "version": "",

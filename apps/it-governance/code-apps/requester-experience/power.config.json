@@ -48,6 +48,21 @@
           "entitySetName": "new_cedarsystems",
           "logicalName": "new_cedarsystem",
           "isHidden": false
+        },
+        "editRequests": {
+          "entitySetName": "cr69a_editrequests",
+          "logicalName": "cr69a_editrequest",
+          "isHidden": false
+        },
+        "businessCaseSolutions": {
+          "entitySetName": "cr69a_businesscasesolutions",
+          "logicalName": "cr69a_businesscasesolution",
+          "isHidden": false
+        },
+        "lifeCycleIds": {
+          "entitySetName": "cr69a_lifecycleidses",
+          "logicalName": "cr69a_lifecycleids",
+          "isHidden": false
         }
       },
       "environmentVariableName": ""

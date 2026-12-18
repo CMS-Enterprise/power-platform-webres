@@ -9,6 +9,12 @@ import { LinkedSystems } from './features/requests/LinkedSystems';
 import { RequestDashboard } from './features/requests/RequestDashboard';
 import { RequestTypeSelection } from './features/requests/RequestTypeSelection';
 import { GovernanceTaskList } from './features/requests/GovernanceTaskList';
+import { RequestFeedback } from './features/requests/RequestFeedback';
+import { BusinessCaseFlow } from './features/business-case/BusinessCaseFlow';
+import { BusinessCaseConfirmation } from './features/business-case/BusinessCaseConfirmation';
+import { GrtPreparation } from './features/requests/GrtPreparation';
+import { GrbPreparation } from './features/requests/GrbPreparation';
+import { RequestDecision } from './features/requests/RequestDecision';
 
 import './App.css';
 
@@ -36,6 +42,26 @@ function App() {
       <LinkedSystems requestId={route.requestId} />
     ) : route.name === 'task-list' ? (
       <GovernanceTaskList requestId={route.requestId} />
+    ) : route.name === 'feedback' ? (
+      <RequestFeedback requestId={route.requestId} />
+    ) : route.name === 'grt-preparation' ? (
+      <GrtPreparation requestId={route.requestId} />
+    ) : route.name === 'grb-preparation' ? (
+      <GrbPreparation requestId={route.requestId} />
+    ) : route.name === 'decision' ? (
+      <RequestDecision requestId={route.requestId} />
+    ) : route.name === 'business-case' ? (
+      <BusinessCaseFlow requestId={route.requestId} step={route.step} />
+    ) : route.name === 'business-case-confirmation' ? (
+      <BusinessCaseConfirmation requestId={route.requestId} phase="draft" />
+    ) : route.name === 'final-business-case' ? (
+      <BusinessCaseFlow
+        requestId={route.requestId}
+        step={route.step}
+        phase="final"
+      />
+    ) : route.name === 'final-business-case-confirmation' ? (
+      <BusinessCaseConfirmation requestId={route.requestId} phase="final" />
     ) : route.name === 'request-type' ? (
       <RequestTypeSelection requestId={route.requestId} />
     ) : route.name === 'intake' ? (

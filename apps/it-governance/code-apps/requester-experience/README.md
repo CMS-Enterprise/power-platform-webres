@@ -2,17 +2,62 @@
 
 ## IT Governance requester experience
 
-This Code App rebuilds the EASi Intake Request against Dataverse. It includes a request dashboard and the Contact Details, Request Details, Contract Details, Documents, Review, Submission, and Confirmation experiences. Drafts persist on each page transition.
+This Code App rebuilds the requester-facing IT Governance workflow against
+Dataverse. It currently includes:
+
+- the request dashboard, request-type selection, governance overview, and
+  linked CMS systems;
+- the Intake Request pages, document uploads, review, submission, and
+  confirmation;
+- the seven-step Governance Task List and requester feedback;
+- Draft and Final Business Case forms with three related solution records;
+- GRT and GRB preparation guidance; and
+- a read-only decision and Life Cycle ID summary.
+
+Draft form pages persist on Continue. The task list derives availability and
+status from Dataverse process and form-state fields rather than browser state.
 
 The field-level implementation contract is in `docs/intake-field-mapping.md`.
 
 ### Dataverse sources
 
-The app uses `new_systemintakes`, `cr69a_additionalcontact`, `cr69a_fundingsources`, `cr69a_document`, and `systemuser`. Their logical/entity-set registrations are present in `power.config.json`. After authenticating the Power Platform CLI for the target environment, regenerate the `.power` schemas and `src/generated` services with `pac code add-data-source` for the four newly registered sources. The repository layer intentionally isolates those contracts in `src/data/intakeRepository.ts`.
+The app uses `new_systemintakes`, `cr69a_additionalcontact`,
+`cr69a_fundingsources`, `cr69a_document`, `new_systemlink`,
+`new_cedarsystem`, and `systemuser`. Their logical/entity-set registrations are
+present in `power.config.json`. Repository modules isolate generated and runtime
+Dataverse contracts from the form-domain types used by React.
+
+`cr69a_editrequest`, `cr69a_businesscasesolution`, and `cr69a_lifecycleids`
+are also registered for requester feedback, Business Case solutions, and
+decision details. The legacy PAC CLI failed
+with a broken pipe while generating these sources, so their runtime datasource
+entries are currently represented in
+`.power/schemas/appschemas/dataSourcesInfo.ts` and the application-owned shape
+is isolated in the corresponding `src/domain` and `src/data` modules. Regenerate
+these sources with the supported
+npm-based Power Apps CLI when that tooling is available in this workspace.
 
 ### Verification
 
 Run `npm test`, `npm run lint`, and `npm run build`. Vite 7 expects Node 20.19+ or 22.12+; older Node 22 releases can complete the build but emit a version warning.
+
+Before promoting a build, manually verify in the target environment:
+
+1. Create a request for each request type and confirm its linked-systems route.
+2. Save, refresh, and resume each Intake Request page; upload and remove a test
+   document; then submit and confirm the saved Dataverse values.
+3. Verify Not Started, In Progress, Edits Requested, and Submitted task states,
+   including read-only submitted forms.
+4. Complete Draft and Final Business Cases and confirm all three related
+   solution records and conditional fields survive a refresh.
+5. Verify the GRT and GRB scheduled/completed states with representative
+   records.
+6. Verify every decision choice and an issued LCID, including scope and dates.
+7. Repeat the main path with keyboard-only navigation and at a narrow viewport.
+
+Publishing with `pac code push` updates only the Code App in the configured
+environment. It does not deploy Dataverse schema, forms, views, flows, plugins,
+or data.
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

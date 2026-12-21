@@ -20,8 +20,12 @@ Power Platform remains the deployment source. Before committing a refreshed snap
 - `docs/`
   - Architecture notes, form behavior, and deployment guidance
   - See `docs/web-resource-deployment.md` for the local web resource deploy workflow
+  - See `docs/view-process-step.md` for the Request "View Process Step" command
 - `migrations/`
   - One-time or scripted data migrations
+- `pcf/`
+  - Power Apps component framework (PCF) code components used on model-driven forms
+  - See `pcf/CollapsibleSection/README.md` for the collapsible section header
 - `plugins/`
   - Dataverse plugins specific to IT Governance
 - `web-resources/`

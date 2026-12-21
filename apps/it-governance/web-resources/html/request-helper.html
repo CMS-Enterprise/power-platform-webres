@@ -318,6 +318,38 @@
         );
       }
 
+      // Set by intakeRequest.js while the requester is viewing a previous
+      // step from the "View Process Step" command; null on the current step.
+      function getViewedProcessStep() {
+        try {
+          const getter = parent && parent.ITGov_GetViewedProcessStep;
+          return typeof getter === "function" ? getter() : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function renderViewedStepState(viewedStep) {
+        setCardHtmlContent(
+          "helper-card--wait",
+          "👁️",
+          "You are viewing a previous step",
+          'This is a read-only view of your submitted <span class="helper-emphasis">' +
+            escapeHtml(viewedStep.label) +
+            "</span>. To make changes or submit, return to your current step by choosing " +
+            '<span class="helper-emphasis">View Process Step &gt; Return to Current Step</span> ' +
+            "on the command bar.",
+        );
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
       // These form fields are the source of truth for helper state.
       function renderForCurrentState(state, context = {}) {
         if (state === "draft-requester") {
@@ -440,6 +472,12 @@
 
         if (currentStatus === null || currentStatus === undefined) {
           return false;
+        }
+
+        const viewedStep = getViewedProcessStep();
+        if (viewedStep) {
+          renderViewedStepState(viewedStep);
+          return true;
         }
 
         if (

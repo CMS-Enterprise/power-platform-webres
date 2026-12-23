@@ -1,5 +1,9 @@
 (function () {
   var NOTIFICATION_ID_SUFFIX = "_itgov_help";
+  var PROS_HELP =
+    "Summarize how the technology or tools meet user and stakeholder requirements. Include the immediate impact to your team or project and the downstream impact to CMS, other systems, or other users if this solution is selected.";
+  var CONS_HELP =
+    "Summarize how the technology or tools may not meet user and stakeholder requirements. Include downsides if this solution is selected and the immediate and downstream impacts if it is not selected.";
 
   var FIELD_HELP = {
     cr69a_sumary:
@@ -12,10 +16,10 @@
       "If you are unsure, estimate the date. Use mm/dd/yyyy format.",
     cr69a_zerotrustprinciplealignment:
       "Learn more about Zero Trust and CMS Zero Trust policies at https://security.cms.gov/learn/zero-trust.",
-    cr69a_pros:
-      "Summarize how the technology or tools meet user and stakeholder requirements. Include the immediate impact to your team or project and the downstream impact to CMS, other systems, or other users if this solution is selected.",
-    cr69a_cons:
-      "Summarize how the technology or tools may not meet user and stakeholder requirements. Include downsides if this solution is selected and the immediate and downstream impacts if it is not selected.",
+    cr69a_pros: PROS_HELP,
+    cr69a_prosmulti: PROS_HELP,
+    cr69a_cons: CONS_HELP,
+    cr69a_consmulti: CONS_HELP,
     cr69a_costimpact:
       "Include old systems going away, contract hours or new full-time employees that will not be needed, and other direct or indirect savings.",
   };

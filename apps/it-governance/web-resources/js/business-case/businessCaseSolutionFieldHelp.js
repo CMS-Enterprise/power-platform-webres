@@ -51,11 +51,33 @@
       control.clearNotification(notificationId);
       if (!message) return;
 
-      control.addNotification({
+      var notification = {
         messages: [message],
         notificationLevel: "RECOMMENDATION",
         uniqueId: notificationId,
-      });
+      };
+      if (fieldName === "cr69a_zerotrustprinciplealignment") {
+        notification.actions = [
+          {
+            message: "Open CMS Zero Trust policy information.",
+            actions: [
+              function () {
+                var url = "https://security.cms.gov/learn/zero-trust";
+                if (
+                  typeof Xrm !== "undefined" &&
+                  Xrm.Navigation &&
+                  typeof Xrm.Navigation.openUrl === "function"
+                ) {
+                  Xrm.Navigation.openUrl(url);
+                } else {
+                  window.open(url, "_blank", "noopener,noreferrer");
+                }
+              },
+            ],
+          },
+        ];
+      }
+      control.addNotification(notification);
     });
   }
 

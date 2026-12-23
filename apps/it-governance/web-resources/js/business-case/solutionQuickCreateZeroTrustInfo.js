@@ -19,7 +19,6 @@
     "cr69a_targetcontractaward",
     "cr69a_targetcompletionofdevelopmentwork",
     "cr69a_acquisitionapproachmulti",
-    "cr69a_securityisapproved",
     "cr69a_approvedforuseatcms",
     "cr69a_zerotrustprinciplealignment",
     "cr69a_doyouneedtohostyoursolution",

@@ -337,7 +337,7 @@ shared BusinessCaseSolutionPreparation =
     let
         Combined = Table.Combine({CreatePreferredSolution, CreateAlternativeA, CreateAlternativeB}),
         // Convert TRUE/FALSE → 1/0
-        Normalized = Table.TransformColumns(Combined, {{"Security Approved", each if _ = true then 1 else 0,
+        Normalized = Table.TransformColumns(Combined, {{"Security Approved", each if _ = true then 971270000 else 971270001,
         Int64.Type}}),
         NormalizeId = (value as any) as nullable text =>
             if value = null then

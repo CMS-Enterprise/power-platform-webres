@@ -302,6 +302,7 @@ function onLoad(executionContext) {
   applyRules(formContext);
   updateProcessTargetStepVisibility(formContext);
   updateLifecycleIdSelectionVisibility(formContext);
+  applyActivityLogFieldHelp(formContext);
   initializeRequestChangeFields(formContext);
 }
 
@@ -311,7 +312,12 @@ function onActivityTypeChange(executionContext) {
   applyRules(formContext);
   updateProcessTargetStepVisibility(formContext);
   updateLifecycleIdSelectionVisibility(formContext);
+  applyActivityLogFieldHelp(formContext);
   initializeRequestChangeFields(formContext);
+}
+
+function applyActivityLogFieldHelp(formContext) {
+  window.ITGov_ActivityLogFieldHelp?.apply?.(formContext);
 }
 
 function preventUninitializedRequestChangesSave(saveContext) {
@@ -443,6 +449,7 @@ function onProcessTargetStepChange(executionContext) {
 function onLifecycleIDSelectionChange(executionContext) {
   const formContext = executionContext.getFormContext();
   updateLifecycleIdSelectionVisibility(formContext);
+  applyActivityLogFieldHelp(formContext);
 }
 
 function updateLifecycleIdSelectionVisibility(formContext) {

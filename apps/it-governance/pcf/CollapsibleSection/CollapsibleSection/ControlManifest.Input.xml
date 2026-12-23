@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<manifest>
+  <control namespace="ITGovernance" constructor="CollapsibleSection" version="1.0.0" display-name-key="Collapsible Section Header" description-key="Renders a clickable header that collapses and expands the other controls in the form section it is placed in." control-type="standard">
+    <external-service-usage enabled="false">
+    </external-service-usage>
+
+    <type-group name="placeholder">
+      <type>SingleLine.Text</type>
+      <type>Multiple</type>
+      <type>TwoOptions</type>
+      <type>Whole.None</type>
+    </type-group>
+
+    <!--
+      Placeholder binding. The control never reads or writes this value; it only
+      needs a field slot to render in. Any controls on the same section that are
+      bound to this field are ignored when collapsing.
+    -->
+    <property name="placeholderField" display-name-key="Placeholder field" description-key="Unused field the header is bound to. Place it as the first row of the section and hide its label." of-type-group="placeholder" usage="bound" required="true" />
+
+    <property name="headerText" display-name-key="Header text" description-key="Text shown in the section header." of-type="SingleLine.Text" usage="input" required="true" />
+    <property name="sectionName" display-name-key="Section name" description-key="Name (not label) of the form section this header collapses, e.g. section_contact_details." of-type="SingleLine.Text" usage="input" required="true" />
+    <property name="tabName" display-name-key="Tab name" description-key="Optional name of the tab that contains the section. When blank, all tabs are searched." of-type="SingleLine.Text" usage="input" required="false" />
+
+    <property name="defaultState" display-name-key="Default state" description-key="Whether the section starts expanded or collapsed when the form opens." of-type="Enum" usage="input" required="true" default-value="expanded">
+      <value name="expanded" display-name-key="Expanded">expanded</value>
+      <value name="collapsed" display-name-key="Collapsed">collapsed</value>
+    </property>
+
+    <property name="rememberState" display-name-key="Remember state" description-key="Remember the expanded/collapsed state for this section for the rest of the browser session." of-type="Enum" usage="input" required="true" default-value="no">
+      <value name="no" display-name-key="No">no</value>
+      <value name="yes" display-name-key="Yes">yes</value>
+    </property>
+
+    <property name="expandOnSave" display-name-key="Expand on save" description-key="Expand the section when the form is saved so required-field errors inside it are visible." of-type="Enum" usage="input" required="true" default-value="yes">
+      <value name="yes" display-name-key="Yes">yes</value>
+      <value name="no" display-name-key="No">no</value>
+    </property>
+
+    <resources>
+      <code path="index.ts" order="1" />
+      <css path="css/CollapsibleSection.css" order="1" />
+    </resources>
+  </control>
+</manifest>

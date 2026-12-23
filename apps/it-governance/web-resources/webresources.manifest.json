@@ -168,6 +168,9 @@
       "name": "cr3ee_intakeRequestAdminView"
     },
     {
+      "file": "js/request/requestViewProcessStepCommands.js"
+    },
+    {
       "file": "js/review/openRelatedRequestAdminForm.js"
     },
     {

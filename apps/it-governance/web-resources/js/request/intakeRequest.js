@@ -89,6 +89,60 @@ const PAGES = {
   ],
 };
 
+// Read-only views of earlier steps, opened from the "View Process Step"
+// command. The real step (new_admingovernanceprocessstep) is never changed;
+// which step is being viewed is held only in memory for this form session.
+const VIEWABLE_STEPS = {
+  INTAKE: {
+    label: "Intake Request",
+    sections: [
+      "section_progress_tracker",
+      "section_linked_systems",
+      "section_contact_details",
+      "section_request_details",
+      "section_contract_details",
+      "section_additional_documentation",
+    ],
+    submittedAttribute: null,
+    reachedAfterStage: BPF_STAGES.INTAKE_REQUEST_REVIEW,
+  },
+  BUSINESS_CASE: {
+    label: "Draft Business Case",
+    sections: ["section_progress_tracker", "section_business_case"],
+    submittedAttribute: "cr69a_initialbusinesscasesubmitted",
+    reachedAfterStage: BPF_STAGES.DRAFT_BUSINESS_CASE,
+  },
+  FINAL_BUSINESS_CASE: {
+    label: "Final Business Case",
+    sections: ["section_progress_tracker", "section_business_case"],
+    submittedAttribute: "cr69a_finalbusinesscasesubmitted",
+    reachedAfterStage: BPF_STAGES.FINAL_BUSINESS_CASE,
+  },
+};
+
+// Process order, used only as a fallback when a step's "submitted" flag is
+// not on the form. Admins can skip steps, so the flags are preferred.
+const STAGE_ORDER = [
+  BPF_STAGES.REQUEST_TYPE,
+  BPF_STAGES.GOVERNANCE_PROCESS_STEPS,
+  BPF_STAGES.DRAFT,
+  BPF_STAGES.INTAKE_REQUEST_REVIEW,
+  BPF_STAGES.DRAFT_BUSINESS_CASE,
+  BPF_STAGES.SCHEDULE_GRT_MEETING,
+  BPF_STAGES.GRT_MEETING,
+  BPF_STAGES.FINAL_BUSINESS_CASE,
+  BPF_STAGES.SCHEDULE_GRB_REVIEW,
+  BPF_STAGES.GRB_REVIEW,
+  BPF_STAGES.AWAITING_DECISION,
+  BPF_STAGES.DECISION,
+  BPF_STAGES.ISSUE_LCID,
+  BPF_STAGES.FINISHED,
+];
+
+let viewedStepKey = null;
+let viewModeDisabledControls = [];
+const viewModeHiddenCommandBars = new Set();
+
 const ALWAYS_REQUIRED_FIELDS = [];
 
 const STAGE_TO_PAGE = {
@@ -110,6 +164,16 @@ const STAGE_TO_PAGE = {
 
 function onLoad(executionContext) {
   const formContext = executionContext.getFormContext();
+
+  // OnLoad also fires after a save or refresh (data load state 2/3). Only a
+  // fresh open of the record resets the viewed step back to the current one.
+  const dataLoadState = executionContext
+    .getEventArgs?.()
+    ?.getDataLoadState?.();
+  const isInitialLoad = dataLoadState === undefined || dataLoadState === 1;
+  if (isInitialLoad) {
+    resetViewProcessStepState();
+  }
 
   var userSettings = Xrm.Utility.getGlobalContext().userSettings;
   var currentUserId = userSettings.userId;
@@ -143,10 +207,22 @@ function onLoad(executionContext) {
   updateProgressTracker(formContext);
   updateRequestHelper(formContext);
   updateEditRequestsHelper(formContext);
+
+  // After a save/refresh, showHideFields has restored the current page;
+  // put the viewed step back.
+  if (viewedStepKey) {
+    renderViewedStep(formContext, viewedStepKey);
+  }
+
+  // The ribbon enable rules may have run before this script loaded.
+  refreshViewProcessStepCommands(formContext);
 }
 
 function onAdminGovTaskListChange(executionContext) {
   const formContext = executionContext.getFormContext();
+  // The real step moved, so any read-only view of an earlier step is stale.
+  resetViewProcessStepState();
+  refreshViewProcessStepCommands(formContext);
   showHideFields(formContext);
   updateProgressTracker(formContext);
   updateRequestHelper(formContext);
@@ -252,14 +328,18 @@ function onDecisionChange(formContext) {
   }
 }
 
-function showHideFields(formContext) {
+function getCurrentPageName(formContext) {
   const isNew = !formContext.data.entity.getId();
   const stage = formContext
     .getAttribute("new_admingovernanceprocessstep")
     ?.getValue();
 
   // new record should start at request type page
-  const pageName = isNew ? "REQUEST_TYPE" : STAGE_TO_PAGE[stage] || "INTAKE";
+  return isNew ? "REQUEST_TYPE" : STAGE_TO_PAGE[stage] || "INTAKE";
+}
+
+function showHideFields(formContext) {
+  const pageName = getCurrentPageName(formContext);
 
   showPage(formContext, pageName);
   updateBusinessCaseSectionContent(formContext, pageName);
@@ -288,10 +368,14 @@ function shouldLockRequest(formContext, pageName) {
 }
 
 function showPage(formContext, pageName) {
+  setVisibleSections(formContext, PAGES[pageName] || []);
+}
+
+function setVisibleSections(formContext, sectionNames) {
   const tab = formContext.ui.tabs.get("General");
   if (!tab) return console.error("Tab not found: General");
 
-  const visibleSections = new Set(PAGES[pageName] || []);
+  const visibleSections = new Set(sectionNames);
 
   ALL_SECTIONS.forEach((sectionName) => {
     const section = tab.sections.get(sectionName);
@@ -300,7 +384,11 @@ function showPage(formContext, pageName) {
   });
 }
 
-function updateBusinessCaseSectionContent(formContext, pageName) {
+function updateBusinessCaseSectionContent(
+  formContext,
+  pageName,
+  { showSubmit = true } = {},
+) {
   const isBusinessCasePage = pageName === "BUSINESS_CASE";
   const isFinalBusinessCasePage = pageName === "FINAL_BUSINESS_CASE";
 
@@ -312,7 +400,7 @@ function updateBusinessCaseSectionContent(formContext, pageName) {
   setBusinessCaseControlVisible(
     formContext,
     "WebResource_business_case_submit",
-    isBusinessCasePage,
+    isBusinessCasePage && showSubmit,
   );
   setBusinessCaseControlVisible(
     formContext,
@@ -322,7 +410,7 @@ function updateBusinessCaseSectionContent(formContext, pageName) {
   setBusinessCaseControlVisible(
     formContext,
     "WebResource_final_business_case_submit",
-    isFinalBusinessCasePage,
+    isFinalBusinessCasePage && showSubmit,
   );
 }
 
@@ -450,7 +538,9 @@ function setEditRequestsHelperSectionVisible(formContext, visible) {
     return false;
   }
 
-  section.setVisible(visible);
+  // The helper belongs to the current step; keep it hidden while an earlier
+  // step is being viewed (this check can resolve after the view was opened).
+  section.setVisible(visible && !viewedStepKey);
   return true;
 }
 
@@ -596,3 +686,256 @@ function clearCustomNotificationsOnSave(executionContext) {
   });
   console.log("clearCustomNotificationsOnSave end");
 }
+
+// ---------------------------------------------------------------------------
+// View Process Step (read-only view of an earlier step)
+// ---------------------------------------------------------------------------
+
+/**
+ * Shows a read-only view of an earlier step, or returns to the current step
+ * when stepKey is null. Called by the "View Process Step" command through
+ * requestViewProcessStepCommands.js.
+ */
+async function setViewedProcessStep(formContext, stepKey) {
+  if (!formContext?.data?.entity) {
+    console.warn("setViewedProcessStep: No form context provided.");
+    return;
+  }
+
+  if (!stepKey) {
+    if (viewedStepKey) {
+      returnToCurrentStep(formContext);
+    } else {
+      await showViewProcessStepAlert("You are already on your current step.");
+    }
+    return;
+  }
+
+  const step = VIEWABLE_STEPS[stepKey];
+  if (!step) {
+    console.warn(`setViewedProcessStep: Unknown step "${stepKey}".`);
+    return;
+  }
+
+  if (stepKey === getCurrentPageName(formContext)) {
+    if (viewedStepKey) {
+      returnToCurrentStep(formContext);
+    } else {
+      await showViewProcessStepAlert(`${step.label} is your current step.`);
+    }
+    return;
+  }
+
+  if (stepKey === viewedStepKey) return;
+
+  if (!isViewableStepAvailable(formContext, stepKey)) {
+    await showViewProcessStepAlert(
+      `Your ${step.label} has not been submitted yet, so there is nothing to view.`,
+    );
+    return;
+  }
+
+  // Fields are locked while viewing, so unsaved work only exists when
+  // leaving the current step.
+  if (!viewedStepKey && formContext.data.entity.getIsDirty()) {
+    const { confirmed } = await Xrm.Navigation.openConfirmDialog({
+      title: "Unsaved changes",
+      text: "Save your changes before viewing a previous step?",
+      confirmButtonLabel: "Save and continue",
+      cancelButtonLabel: "Cancel",
+    });
+    if (!confirmed) return;
+
+    try {
+      await formContext.data.save();
+    } catch (error) {
+      // The platform has already shown the save error to the user.
+      console.warn("Save failed; staying on the current step.", error);
+      return;
+    }
+  }
+
+  viewedStepKey = stepKey;
+  renderViewedStep(formContext, stepKey);
+}
+
+/**
+ * Whether the command menu should offer stepKey right now: it was
+ * submitted (or reached), it is not the current step, and it is not the
+ * step already being viewed. Used by the ribbon enable rules.
+ */
+function canViewProcessStep(formContext, stepKey) {
+  if (!formContext?.data?.entity || !VIEWABLE_STEPS[stepKey]) return false;
+  if (stepKey === viewedStepKey) return false;
+  if (stepKey === getCurrentPageName(formContext)) return false;
+  return isViewableStepAvailable(formContext, stepKey);
+}
+
+function isViewableStepAvailable(formContext, stepKey) {
+  if (!formContext.data.entity.getId()) return false;
+
+  const step = VIEWABLE_STEPS[stepKey];
+  const submittedAttr =
+    step.submittedAttribute && formContext.getAttribute(step.submittedAttribute);
+  if (submittedAttr) {
+    return submittedAttr.getValue() === true;
+  }
+
+  const stage = formContext
+    .getAttribute("new_admingovernanceprocessstep")
+    ?.getValue();
+  const stageIndex = STAGE_ORDER.indexOf(stage);
+  return (
+    stageIndex !== -1 &&
+    stageIndex > STAGE_ORDER.indexOf(step.reachedAfterStage)
+  );
+}
+
+function renderViewedStep(formContext, stepKey) {
+  const step = VIEWABLE_STEPS[stepKey];
+
+  setVisibleSections(formContext, step.sections);
+  updateBusinessCaseSectionContent(formContext, stepKey, { showSubmit: false });
+  updateSoftwareAcquisitionVisibility(formContext);
+  lockControlsForViewMode(formContext);
+  hideSubgridCommandBarsForViewMode(formContext);
+
+  // The request helper reads getViewedProcessStep to show a "previous step"
+  // card instead of the current step's guidance.
+  updateRequestHelper(formContext);
+  refreshViewProcessStepCommands(formContext);
+}
+
+function returnToCurrentStep(formContext) {
+  resetViewProcessStepState();
+  showHideFields(formContext);
+  onDecisionChange(formContext);
+  updateEditRequestsHelper(formContext);
+  updateRequestHelper(formContext);
+  refreshViewProcessStepCommands(formContext);
+}
+
+/**
+ * Re-evaluates the "View Process Step" ribbon enable rules, which depend on
+ * in-memory state the platform cannot observe.
+ */
+function refreshViewProcessStepCommands(formContext) {
+  try {
+    formContext?.ui?.refreshRibbon?.();
+  } catch (e) {
+    console.warn("Unable to refresh the command bar.", e);
+  }
+}
+
+/** The step being viewed ({ key, label }), or null on the current step. */
+function getViewedProcessStep() {
+  return viewedStepKey
+    ? { key: viewedStepKey, label: VIEWABLE_STEPS[viewedStepKey].label }
+    : null;
+}
+
+/** Undoes everything view mode changed, without re-rendering sections. */
+function resetViewProcessStepState() {
+  viewedStepKey = null;
+
+  viewModeDisabledControls.forEach((control) => {
+    try {
+      control.setDisabled(false);
+    } catch (e) {
+      // Control may belong to a form that has since been unloaded.
+    }
+  });
+  viewModeDisabledControls = [];
+
+  viewModeHiddenCommandBars.forEach((bar) => {
+    bar.style.display = "";
+  });
+  viewModeHiddenCommandBars.clear();
+}
+
+/**
+ * Disables every enabled field control and remembers which ones, so
+ * returning restores exactly those. Controls locked for other reasons
+ * (read-only on the form, ready for review, closed) stay locked. This
+ * intentionally does not use lockAllFields, whose subgrid handling is
+ * permanent.
+ */
+function lockControlsForViewMode(formContext) {
+  formContext.data.entity.attributes.forEach((attr) => {
+    attr.controls.forEach((control) => {
+      try {
+        if (control.getDisabled?.() === false) {
+          control.setDisabled(true);
+          viewModeDisabledControls.push(control);
+        }
+      } catch (e) {
+        console.warn("Unable to lock control for view mode", control, e);
+      }
+    });
+  });
+}
+
+function hideSubgridCommandBarsForViewMode(formContext) {
+  formContext.ui.controls.forEach((control) => {
+    if (control?.getControlType?.() !== "subgrid") return;
+
+    const gridName = control.getName();
+
+    // Grids in newly shown sections render later and re-render on refresh.
+    if (!control.__itgovViewModeOnLoadAttached) {
+      control.addOnLoad(() => {
+        if (viewedStepKey) hideCommandBarsForGrid(gridName);
+      });
+      control.__itgovViewModeOnLoadAttached = true;
+    }
+
+    hideCommandBarsForGrid(gridName);
+    setTimeout(() => {
+      if (viewedStepKey) hideCommandBarsForGrid(gridName);
+    }, 500);
+  });
+}
+
+function hideCommandBarsForGrid(gridName) {
+  // Same DOM lookup as hideSubgridCommandBar in commonJSLibrary.js.
+  const doc = window.parent?.document || document;
+  const bars = Array.from(doc.querySelectorAll('[data-id*="commandBar"]'));
+
+  bars.forEach((bar) => {
+    const commandBarId = bar.getAttribute("data-id") || "";
+    let belongsToGrid = commandBarId.includes(gridName);
+
+    let ancestor = bar.parentElement;
+    while (!belongsToGrid && ancestor) {
+      belongsToGrid = ancestor.getAttribute?.("data-id") === gridName;
+      ancestor = ancestor.parentElement;
+    }
+
+    // Only track bars this code hid, so bars hidden by lockAllFields stay hidden.
+    if (belongsToGrid && bar.style.display !== "none") {
+      bar.style.display = "none";
+      viewModeHiddenCommandBars.add(bar);
+    }
+  });
+}
+
+function showViewProcessStepAlert(text) {
+  return Xrm.Navigation.openAlertDialog({ text });
+}
+
+// Ribbon scripts and web resources may run in a different frame from this
+// form script (see parent.lockAllFields in commonJSLibrary.js), so expose
+// the API on this window, its parent and the top window.
+function exposeViewProcessStepApi(name, fn) {
+  [window, window.parent, window.top].forEach((host) => {
+    try {
+      if (host) host[name] = fn;
+    } catch (e) {
+      // Host window not accessible; callers try the others.
+    }
+  });
+}
+
+exposeViewProcessStepApi("ITGov_SetViewedProcessStep", setViewedProcessStep);
+exposeViewProcessStepApi("ITGov_GetViewedProcessStep", getViewedProcessStep);
+exposeViewProcessStepApi("ITGov_CanViewProcessStep", canViewProcessStep);

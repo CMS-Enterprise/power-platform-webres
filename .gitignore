@@ -52,6 +52,11 @@ __debug_bin*
 # devlocal cert, keys
 devlocal-https.*
 
+# =========================
+# Vite Build Files
+# =========================
+/apps/it-governance/code-apps/requester-experience/dist/
+
 
 # =========================
 # Visual Studio / .NET

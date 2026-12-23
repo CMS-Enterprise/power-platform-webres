@@ -15,7 +15,6 @@ namespace SystemIntake.Plugins
         private const string ReviewLookupField = "new_adminreview";
         private const string RequestLookupField = "new_systemintake";
         private const string AdminLeadLookupField = "new_adminlead";
-        private const string ReasonField = "cr3ee_reason";
         private const string LifecycleIdModeField = "cr3ee_lifecycleid";
         private const string ExistingLcidLookupField = "cr3ee_lcid";
         private const string ExpirationDateField = "cr3ee_expirationdate";
@@ -258,9 +257,6 @@ namespace SystemIntake.Plugins
             var adminLead = activityLog.GetAttributeValue<EntityReference>(AdminLeadLookupField);
             if (adminLead == null || adminLead.Id == Guid.Empty)
                 throw new InvalidPluginExecutionException("Set Admin Lead requires an Admin Lead.");
-
-            if (string.IsNullOrWhiteSpace(activityLog.GetAttributeValue<string>(ReasonField)))
-                throw new InvalidPluginExecutionException("Set Admin Lead requires a reason.");
         }
 
         private static void ValidateFinalDecision(Entity activityLog, string actionName, bool requireClosingReason)

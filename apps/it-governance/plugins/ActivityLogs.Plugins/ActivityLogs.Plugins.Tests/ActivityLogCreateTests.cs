@@ -23,11 +23,14 @@ internal static class ActivityLogCreateTests
 
     private static void Main()
     {
-        AssignsAdminLeadOnly();
+        foreach (var reason in new[] { null, "  ", "Assignment requested." })
+        {
+            AssignsAdminLeadOnly(reason);
+            VerifiesReassignment(Guid.NewGuid(), reason);
+            VerifiesReassignment(null, reason);
+        }
         RejectsMissingField("new_systemintake", "Set Admin Lead requires a Request.");
         RejectsMissingField("new_adminlead", "Set Admin Lead requires an Admin Lead.");
-        RejectsMissingField("cr3ee_reason", "Set Admin Lead requires a reason.");
-        RejectsBlankReason();
         IgnoresUnrelatedActivityTypes();
         SkipsMigratedActivityLogs();
         PreservesFormalEditRequestBehavior();
@@ -40,18 +43,18 @@ internal static class ActivityLogCreateTests
         RejectsInvalidExecutionBeforeCreatingTimelineNotes();
         ThrowsOnRequestUpdateFailure();
         RejectsInvalidReassignment();
-        VerifiesReassignment(Guid.NewGuid());
-        VerifiesReassignment(null);
         RejectsNoOpReassignment();
         ThrowsOnAssignmentFailure();
         Console.WriteLine("All Activity Log unit tests passed.");
     }
 
-    private static void AssignsAdminLeadOnly()
+    private static void AssignsAdminLeadOnly(string reason)
     {
         var target = NewSetAdminLeadLog();
+        SetOptionalReason(target, reason);
         var services = new PluginServices(target);
         RunCreate(services);
+        Require(target.GetAttributeValue<string>("cr3ee_reason") == reason, "Expected Reason to remain unchanged.");
 
         Require(services.Updates.Count == 1, "Expected one Request update.");
         var update = services.Updates[0];
@@ -70,11 +73,12 @@ internal static class ActivityLogCreateTests
         ExpectValidationError(target, expectedMessage);
     }
 
-    private static void RejectsBlankReason()
+    private static void SetOptionalReason(Entity target, string reason)
     {
-        var target = NewSetAdminLeadLog();
-        target["cr3ee_reason"] = "  ";
-        ExpectValidationError(target, "Set Admin Lead requires a reason.");
+        if (reason == null)
+            target.Attributes.Remove("cr3ee_reason");
+        else
+            target["cr3ee_reason"] = reason;
     }
 
     private static void ExpectValidationError(Entity target, string expectedMessage)
@@ -291,10 +295,6 @@ internal static class ActivityLogCreateTests
         target["new_systemintake"] = request;
         target.Attributes.Remove("new_newrequester");
         ExpectPluginError(Handler, services, 40, "A new requester is required.");
-        target["new_newrequester"] = requester;
-        target["cr3ee_reason"] = " \t ";
-        ExpectPluginError(Handler, services, 40, "A reason is required to reassign the requester.");
-        target["cr3ee_reason"] = "Transfer the Request.";
         target["new_newrequester"] = new EntityReference("team", Guid.NewGuid());
         ExpectPluginError(Handler, services, 40, "The selected requester must be an active user.");
         Require(services.SystemServiceRequests == 0, "Malformed input must not acquire SYSTEM.");
@@ -304,14 +304,17 @@ internal static class ActivityLogCreateTests
         Require(services.Updates.Count == 0, "Invalid reassignment must not write any records.");
     }
 
-    private static void VerifiesReassignment(Guid? previousRequesterId)
+    private static void VerifiesReassignment(Guid? previousRequesterId, string reason)
     {
         var services = NewReassignment();
+        var target = (Entity)services.Context.InputParameters["Target"];
+        SetOptionalReason(target, reason);
         var previousRequester = previousRequesterId.HasValue
             ? new EntityReference("systemuser", previousRequesterId.Value)
             : null;
         services.CurrentRequest["cr69a_requester"] = previousRequester;
         RunCreate(services);
+        Require(target.GetAttributeValue<string>("cr3ee_reason") == reason, "Expected Reason to remain unchanged.");
 
         Require(services.SystemServiceRequests == 1 && services.Updates.Count == 2,
             "A non-owner must be able to write both records through SYSTEM.");

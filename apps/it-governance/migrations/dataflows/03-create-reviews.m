@@ -412,9 +412,14 @@ shared ReviewPreparation = let
 in
     #"Remove Columns";
 shared ReviewQA = let
+    HasIssue = (v as any) as logical =>
+        let
+            textValue = if v = null then null else Text.Trim(Text.From(v))
+        in
+            textValue <> null and textValue <> "" and Text.Upper(textValue) <> "NULL",
     Issues = Table.SelectRows(
         ReviewPreparation,
-        each [UnmappedIssues] <> null or [ParentRequestIssues] <> null
+        each HasIssue([UnmappedIssues]) or HasIssue([ParentRequestIssues])
     ),
     OutputColumns = List.Intersect(
         {
@@ -433,12 +438,27 @@ shared ReviewQA = let
 in
     Output;
 shared Reviews = let
-    BlockingReviewQA = Table.SelectRows(ReviewQA, each [ParentRequestIssues] <> null),
-    ValidatedPreparation =
-        if Table.RowCount(BlockingReviewQA) > 0 then
-            error "One or more Review rows is invalid or could not be matched to exactly one current-batch Request. Review ReviewQA before loading Reviews."
-        else
-            ReviewPreparation,
+    HasIssue = (v as any) as logical =>
+        let
+            textValue = if v = null then null else Text.Trim(Text.From(v))
+        in
+            textValue <> null and textValue <> "" and Text.Upper(textValue) <> "NULL",
+    ValidatedPreparation = Table.SelectRows(
+        ReviewPreparation,
+        each
+            let
+                parentIssue = Record.FieldOrDefault(_, "ParentRequestIssues", null),
+                requestId = Record.FieldOrDefault(_, "NormalizedRequestId", null)
+            in
+                if not HasIssue(parentIssue) then
+                    true
+                else
+                    error Error.Record(
+                        "Review parent validation",
+                        "A Review row is invalid or could not be matched to exactly one current-batch Request. Review ReviewQA before loading Reviews.",
+                        [RequestId = requestId, ParentRequestIssues = parentIssue]
+                    )
+    ),
     HelperColumns = {
         "NormalizedRequestId",
         "RequestMatchCount",

@@ -504,27 +504,23 @@ shared BusinessCaseSolutionQA =
         Output;
 shared Query =
     let
-        BufferedQA = Table.Buffer(BusinessCaseSolutionQA),
-        QARowCount = Table.RowCount(BufferedQA),
-        QASample =
-            if QARowCount = 0 then
-                null
-            else
-                Text.Combine(
-                    List.Transform(
-                        Table.ToRecords(Table.FirstN(BufferedQA, 5)),
-                        each
-                            Text.From(Record.FieldOrDefault(_, "cr69a_id", "unknown Business Case"))
-                                & ": "
-                                & Text.From(Record.FieldOrDefault(_, "BusinessCaseSolutionIssues", "unknown issue"))
-                    ),
-                    " | "
-                ),
-        ValidatedPreparation =
-            if QARowCount > 0 then
-                error "BusinessCaseSolutionQA contains " & Text.From(QARowCount) & " invalid row(s). Sample: " & QASample
-            else
-                BusinessCaseSolutionPreparation,
+        ValidatedPreparation = Table.SelectRows(
+            BusinessCaseSolutionPreparation,
+            each
+                let
+                    issue = Record.FieldOrDefault(_, "BusinessCaseSolutionIssues", null),
+                    businessCaseId = Record.FieldOrDefault(_, "cr69a_id", null),
+                    hasIssue = issue <> null and Text.Trim(Text.From(issue)) <> ""
+                in
+                    if not hasIssue then
+                        true
+                    else
+                        error Error.Record(
+                            "Business Case and Solution validation",
+                            "A Business Case or Solution row is invalid. Review BusinessCaseSolutionQA before loading Business Cases and Solutions.",
+                            [BusinessCaseId = businessCaseId, BusinessCaseSolutionIssues = issue]
+                        )
+        ),
         HelperColumns = {
             "NormalizedBusinessCaseId",
             "NormalizedRequestId",

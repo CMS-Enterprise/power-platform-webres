@@ -29,6 +29,7 @@
     "pac:export": "node ./scripts/export-solution.mjs",
     "pac:diff": "node ./scripts/powerapp-canvas-diff.mjs",
     "test:deployment-settings": "node --test ./scripts/check-deployment-settings.test.mjs",
+    "test:dataflows": "node --test ./scripts/dataflow-content-normalization.test.mjs",
     "test:pac": "node --test ./scripts/pac-solution-common.test.mjs"
   }
 }
